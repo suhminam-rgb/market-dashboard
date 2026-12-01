@@ -60,6 +60,7 @@ section { display: none; } section.on { display: block; }
 .grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(150px, 1fr)); gap: 8px; }
 .tile { border: 1px solid var(--line); border-radius: 10px; padding: 10px; cursor: pointer; background: var(--card); text-align: left; font: inherit; color: inherit; }
 .tile.on { outline: 2px solid var(--accent); }
+.cmt { margin: 0; line-height: 1.6; font-size: 14px; }
 .sess + .sess { margin-top: 8px; padding-top: 8px; border-top: 1px dashed var(--line); } .sess b { color: var(--accent); margin-right: 4px; }
 .indrow { display: flex; gap: 14px; flex-wrap: wrap; }
 .indrow > .card { flex: var(--n) 1 calc(var(--n) * 150px); min-width: 0; }
@@ -115,6 +116,10 @@ select { font: inherit; padding: 6px 8px; border-radius: 8px; border: 1px solid 
 
 <main class="wrap">
   <section id="ind" class="on">
+    <div class="two">
+      <div class="card"><h2>🇰🇷 한국증시 마감 코멘트 <small id="ind-kr-ts"></small></h2><div class="cmt" id="ind-kr-comment"></div></div>
+      <div class="card"><h2>🇺🇸 미국증시 마감 코멘트 <small id="ind-us-ts"></small></h2><div class="cmt" id="ind-us-comment"></div></div>
+    </div>
     <div id="ind-groups"></div>
     <div class="card"><h2><span id="ind-chart-title">추이</span><small>브리핑 시점 기준</small></h2><div class="chartbox"><canvas id="ind-chart"></canvas></div></div>
   </section>
@@ -211,6 +216,8 @@ async function load() {
   $("today").textContent = `${now.getUTCFullYear()}년 ${now.getUTCMonth() + 1}월 ${now.getUTCDate()}일 ${"일월화수목금토"[now.getUTCDay()]}요일`;
   $("updated").textContent = latest ? `최근 갱신 ${fmtTs(latest)}` : "데이터 없음";
   renderInd(); renderKR(); renderRankSelectors(); renderUS(); renderEarn(); renderNews(); renderIPO();
+  // 지표 탭 맨 위에 한국·미국 마감 코멘트를 그대로 복사해 보여줌
+  for (const m of ["kr", "us"]) { $(`ind-${m}-ts`).textContent = $(`${m}-ts`).textContent; $(`ind-${m}-comment`).innerHTML = $(`${m}-comment`).innerHTML; }
 }
 
 function lineChart(id, labels, datasets) {
