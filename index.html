@@ -60,6 +60,11 @@ section { display: none; } section.on { display: block; }
 .grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(150px, 1fr)); gap: 8px; }
 .tile { border: 1px solid var(--line); border-radius: 10px; padding: 10px; cursor: pointer; background: var(--card); text-align: left; font: inherit; color: inherit; }
 .tile.on { outline: 2px solid var(--accent); }
+.indrow { display: flex; gap: 14px; flex-wrap: wrap; }
+.indrow > .card { flex: var(--n) 1 calc(var(--n) * 150px); min-width: 0; }
+#ind-groups .grid { grid-template-columns: repeat(var(--n), minmax(0, 1fr)); }
+#ind-groups .tile { padding: 8px; } #ind-groups .tile .v { font-size: 16px; white-space: nowrap; }
+@media (max-width: 720px) { #ind-groups .grid { grid-template-columns: repeat(auto-fill, minmax(130px, 1fr)); } }
 .tile .k { color: var(--muted); font-size: 12px; }
 .tile .v { font-size: 17px; font-weight: 700; font-variant-numeric: tabular-nums; }
 .up { color: var(--up); } .down { color: var(--down); }
@@ -227,11 +232,14 @@ function renderInd() {
   const tile = k => { const [v, c] = last.data[k] || []; return v == null ? "" :
     `<button class="tile ${k === indKey ? "on" : ""}" data-k="${esc(k)}"><div class="k">${esc(IND_LABELS[k] || k)}</div>
      <div class="v">${num(v)}</div><div class="${cls(c)}">${pct(c)}</div></button>`; };
-  $("ind-groups").innerHTML = IND_GROUPS.map(([title, keys], i) => {
+  const cards = IND_GROUPS.map(([title, keys], i) => {
     keys ||= Object.keys(last.data).filter(k => !known.includes(k) && k !== "btc_dominance").concat("btc_dominance");
-    return `<div class="card"><h2>${title}${i === 0 ? ` <small>브리핑 ${fmtTs(last.ts)}</small>` : ""}</h2>
+    const n = keys.filter(k => last.data[k]?.[0] != null).length;
+    return `<div class="card" style="--n:${n}"><h2>${title}${i === 1 ? ` <small>브리핑 ${fmtTs(last.ts)}</small>` : ""}</h2>
       <div class="grid">${keys.map(tile).join("")}</div></div>`;
-  }).join("");
+  });
+  // 한국·미국 지수는 한 줄에 나란히 (타일 수 비율로 폭 배분)
+  $("ind-groups").innerHTML = `<div class="indrow">${cards.slice(0, 2).join("")}</div>` + cards.slice(2).join("");
   $("ind-groups").querySelectorAll(".tile").forEach(b => b.onclick = () => { indKey = b.dataset.k; renderInd(); });
   $("ind-chart-title").textContent = `${IND_LABELS[indKey] || indKey} 추이`;
   lineChart("ind-chart", hist.map(s => fmtTs(s.ts).slice(0, 5)),
