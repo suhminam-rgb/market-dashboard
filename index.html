@@ -708,7 +708,7 @@ function renderEarnCal() {
   const surp = v => v == null ? "-" : `<span class="${cls(v)}">${v > 0 ? "+" : ""}${v.toFixed(1)}%</span>`;
   $("ecal-detail").innerHTML = `<h2>📊 ${ecalState.sel.slice(5).replace("-", "/")}(${wdK(ecalState.sel)}) 실적발표 <small>${sel.length}건 · 시총순</small></h2>` +
     (sel.length ? `<div class="scroll"><table class="dtable"><tr><th>종목</th><th>시총</th><th>발표</th><th>분기</th><th>예상 EPS</th><th>실제 EPS</th><th>서프라이즈</th><th>전년 EPS</th></tr>${sel.map(x =>
-      `<tr><td><b>${esc(x.name)}</b><span class="sym">${esc(x.symbol)}${x.confirmed ? " · 확정" : ""}</span></td><td>${num(x.cap, 0)}B</td><td>${TIME_KO[x.time] || "미정"}</td><td>${esc(x.fq || "-")}</td>
+      `<tr><td><b>${esc(x.name)}</b><span class="sym">${esc(x.symbol)}${x.confirmed ? " · 확정" : ""}</span></td><td>${num(x.cap, 0)}B</td><td>${TIME_KO[x.time] || (x.eps != null ? "-" : "미정")}</td><td>${esc(x.fq || "-")}</td>
        <td>${epsFmt(x.forecast)}</td><td>${x.eps != null ? "<b>" + epsFmt(x.eps) + "</b>" : "-"}</td><td>${surp(x.surprise)}</td><td>${epsFmt(x.last_eps)}</td></tr>`).join("")}</table></div>`
       : '<div class="empty">이 날짜에는 없어요. 캘린더에서 날짜를 눌러보세요.</div>');
 }
