@@ -175,6 +175,7 @@ select { font: inherit; padding: 6px 8px; border-radius: 10px; border: 1px solid
     <button data-t="funds">자금추이</button>
     <button data-t="us">미국장</button>
     <button data-t="div">배당</button>
+    <button data-t="earnings">실적</button>
     <button data-t="news">뉴스</button>
   </nav>
   <nav id="subtabs" class="sub"></nav>
@@ -256,6 +257,15 @@ select { font: inherit; padding: 6px 8px; border-radius: 10px; border: 1px solid
     <p class="src">출처: Nasdaq 배당 캘린더(배당락일·기준일·지급일·배당금) · 시가총액·가격: Nasdaq 종목 스크리너/시세 · 배당률 = 연 배당 ÷ 현재가</p>
   </section>
 
+  <section id="earnings">
+    <div class="card"><div class="calhead"><div class="calnav"><button data-m="-1" aria-label="이전 달">‹</button><b id="ecal-ym"></b><button data-m="1" aria-label="다음 달">›</button></div>
+      <div class="seg" id="ecal-mode"><button data-v="all" class="on">전체</button><button data-v="pre-market">🌅 장전</button><button data-v="after-hours">🌙 장후</button></div></div>
+      <p class="note" id="ecal-note"></p>
+      <div class="calwrap"><div id="ecal"></div></div></div>
+    <div class="card detail" id="ecal-detail"></div>
+    <p class="src">출처: Nasdaq 실적 캘린더(발표일·컨센서스 EPS·실제 EPS·서프라이즈) · 예정일 확정 여부: Yahoo Finance · 시가총액: Nasdaq</p>
+  </section>
+
   <section id="funds">
     <div class="kpis" id="funds-kpis"></div>
     <div class="row"><div class="seg" id="funds-range"><button data-v="63">3개월</button><button data-v="126">6개월</button><button data-v="252" class="on">1년</button><button data-v="0">전체</button></div></div>
@@ -272,7 +282,7 @@ select { font: inherit; padding: 6px 8px; border-radius: 10px; border: 1px solid
 
 <script>
 const KINDS = ["briefing", "market_cap", "trading_value", "popular", "week52", "nxt_movers", "ipo",
-  "us_market", "earnings", "kr_market", "news_FLASHNEWS", "news_MAINNEWS", "news_RANKNEWS", "dividends", "funds"];
+  "us_market", "earnings", "kr_market", "news_FLASHNEWS", "news_MAINNEWS", "news_RANKNEWS", "dividends", "funds", "earnings_cal"];
 const SUBTABS = { kr: [["kr-close", "마감 코멘트"], ["kr-rank", "순위"], ["kr-ipo", "공모주"]], us: [["us-close", "마감 코멘트"], ["us-earn", "실적"]] };
 // 코인은 이름이 키라서 아래 그룹에 없는 나머지를 코인으로 본다
 const IND_GROUPS = [["🇰🇷 한국", ["kospi", "kosdaq"]], ["🇺🇸 미국", ["dow", "nasdaq", "sp500", "sox"]],
@@ -314,7 +324,7 @@ async function load() {
   $("today").textContent = `${now.getUTCFullYear()}년 ${now.getUTCMonth() + 1}월 ${now.getUTCDate()}일 ${"일월화수목금토"[now.getUTCDay()]}요일`;
   $("updated").textContent = latest ? `최근 갱신 ${fmtTs(latest)}` : "데이터 없음";
   renderInd(); renderKR(); renderRankSelectors(); renderUS(); renderEarn(); renderNews(); renderIPO();
-  renderIpoCal(); renderDiv(); renderFunds();
+  renderIpoCal(); renderDiv(); renderEarnCal(); renderFunds();
   // 지표 탭 맨 위에 한국·미국 마감 코멘트를 그대로 복사해 보여줌
   for (const m of ["kr", "us"]) { $(`ind-${m}-ts`).textContent = $(`${m}-ts`).textContent; $(`ind-${m}-comment`).innerHTML = $(`${m}-comment`).innerHTML; }
 }
@@ -666,6 +676,40 @@ function renderDiv() {
     (sel.length ? `<div class="scroll"><table class="dtable"><tr><th>종목</th><th>시총</th><th>배당금</th><th>연 배당</th><th>배당률</th><th>배당락일</th><th>기준일</th><th>지급일</th></tr>${sel.map(x =>
       `<tr><td><b>${esc(x.name)}</b><span class="sym">${esc(x.symbol)}${x.etf ? " · ETF" : ""}</span></td><td>${x.etf ? "-" : num(x.cap, 0) + "B"}</td><td>${dollar(x.rate)}</td><td>${dollar(x.annual)}</td>
        <td>${x.yield != null ? x.yield.toFixed(2) + "%" : "-"}</td><td>${esc(x.ex || "")}</td><td>${esc(x.record || "")}</td><td>${esc(x.pay || "")}</td></tr>`).join("")}</table></div>`
+      : '<div class="empty">이 날짜에는 없어요. 캘린더에서 날짜를 눌러보세요.</div>');
+}
+
+// ===== 미국 실적발표 캘린더 =====
+const ecalState = { ym: kstToday().slice(0, 7), sel: kstToday(), mode: "all" };
+const TIME_KO = { "pre-market": "🌅 장전", "after-hours": "🌙 장후" };
+const wdK = d => "일월화수목금토"[new Date(d + "T00:00:00Z").getUTCDay()];
+const epsFmt = v => v == null ? "-" : (v < 0 ? "-$" : "$") + Math.abs(v).toFixed(2);
+function renderEarnCal() {
+  if (!$("ecal")) return;
+  const last = D.earnings_cal?.at(-1);
+  if (!last) { $("ecal").innerHTML = '<div class="empty">아직 데이터가 없어요.</div>'; return; }
+  const f = ecalState.mode;
+  const items = last.data.items.filter(x => f === "all" || x.time === f);
+  $("ecal-note").textContent = `시총 100억달러 이상 · 미국 날짜 기준(장전 발표 = 한국 그날 밤, 장후 발표 = 한국 다음 날 새벽) · 보라 = 발표 예정, 초록 = 예상 상회, 빨강 = 하회 · 갱신 ${fmtTs(last.ts)}`;
+  document.querySelectorAll("#ecal-mode button").forEach(b => {
+    b.classList.toggle("on", b.dataset.v === f);
+    b.onclick = () => { ecalState.mode = b.dataset.v; renderEarnCal(); };
+  });
+  const hue = x => x.surprise == null ? (x.eps == null ? 255 : 220) : x.surprise >= 0 ? 145 : 0;
+  const evs = items.map((x, i) => ({ key: x.symbol + "|" + x.date, start: x.date, hue: hue(x), rank: -i,
+    title: `${x.name} (${x.symbol}) ${TIME_KO[x.time] || "시간 미정"}${x.surprise != null ? ` · 서프라이즈 ${x.surprise > 0 ? "+" : ""}${x.surprise}%` : ""}`,
+    html: `${esc(x.name)}<small>${x.time === "pre-market" ? "🌅" : x.time === "after-hours" ? "🌙" : ""}</small>` }));
+  const cnt = {}; evs.forEach(e => cnt[e.start] = (cnt[e.start] || 0) + 1);
+  calNav("ecal", ecalState, renderEarnCal);
+  monthCal($("ecal"), ecalState.ym, evs, { maxLanes: 4, selected: ecalState.sel, count: d => cnt[d] || 0,
+    onDay: d => { ecalState.sel = d; renderEarnCal(); },
+    onEvent: k => { ecalState.sel = k.split("|")[1]; renderEarnCal(); } });
+  const sel = items.filter(x => x.date === ecalState.sel).sort((a, b) => b.cap - a.cap);
+  const surp = v => v == null ? "-" : `<span class="${cls(v)}">${v > 0 ? "+" : ""}${v.toFixed(1)}%</span>`;
+  $("ecal-detail").innerHTML = `<h2>📊 ${ecalState.sel.slice(5).replace("-", "/")}(${wdK(ecalState.sel)}) 실적발표 <small>${sel.length}건 · 시총순</small></h2>` +
+    (sel.length ? `<div class="scroll"><table class="dtable"><tr><th>종목</th><th>시총</th><th>발표</th><th>분기</th><th>예상 EPS</th><th>실제 EPS</th><th>서프라이즈</th><th>전년 EPS</th></tr>${sel.map(x =>
+      `<tr><td><b>${esc(x.name)}</b><span class="sym">${esc(x.symbol)}${x.confirmed ? " · 확정" : ""}</span></td><td>${num(x.cap, 0)}B</td><td>${TIME_KO[x.time] || "미정"}</td><td>${esc(x.fq || "-")}</td>
+       <td>${epsFmt(x.forecast)}</td><td>${x.eps != null ? "<b>" + epsFmt(x.eps) + "</b>" : "-"}</td><td>${surp(x.surprise)}</td><td>${epsFmt(x.last_eps)}</td></tr>`).join("")}</table></div>`
       : '<div class="empty">이 날짜에는 없어요. 캘린더에서 날짜를 눌러보세요.</div>');
 }
 
