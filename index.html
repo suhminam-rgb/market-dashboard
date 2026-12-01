@@ -13,12 +13,21 @@
   /* 가계부 대시보드와 같은 다크 네이비 카드형 디자인. 상승 빨강 / 하락 파랑은 증시 관례대로 유지 */
   --bg: #0d1424; --card: #141d31; --card2: #1a2540; --text: #e9edf7; --muted: #8f9bbb; --line: #263352;
   --up: #ff6b6b; --down: #6cb6ff; --accent: #a393ff; --chip: #1a2540; --ok: #4fd1a5; --tabon: #2b2f63;
+  --hdr: rgba(13,20,36,.92); --cmt: #cdd4e6; --hero: linear-gradient(140deg, #1c2550, #151d33 60%); --tip: #0a1020;
+  --ev-l: 72%; --ev-a: .2; --sun: #ff8a8a; --sat: #7fb2ff; --dim: .35;
   color-scheme: dark;
+}
+:root[data-theme=light] {
+  --bg: #f3f5fa; --card: #ffffff; --card2: #f6f8fc; --text: #1b2236; --muted: #6b7590; --line: #e2e7f0;
+  --up: #e03131; --down: #1c6fe0; --accent: #6b5ce7; --chip: #eef1f8; --ok: #12b886; --tabon: #2b2f63;
+  --hdr: rgba(243,245,250,.92); --cmt: #2c3550; --hero: linear-gradient(140deg, #eceeff, #ffffff 60%); --tip: #ffffff;
+  --ev-l: 34%; --ev-a: .14; --sun: #e03131; --sat: #1c6fe0; --dim: .45;
+  color-scheme: light;
 }
 * { box-sizing: border-box; }
 body { margin: 0; background: var(--bg); color: var(--text);
   font: 14px/1.5 "Noto Sans KR", "Apple SD Gothic Neo", "Malgun Gothic", system-ui, sans-serif; }
-header { position: sticky; top: 0; z-index: 5; background: rgba(13,20,36,.92); backdrop-filter: blur(8px); }
+header { position: sticky; top: 0; z-index: 5; background: var(--hdr); backdrop-filter: blur(8px); }
 .wrap { max-width: 1100px; margin: 0 auto; padding: 0 16px; }
 .top { display: flex; align-items: center; justify-content: space-between; padding: 18px 0 12px; gap: 12px; flex-wrap: wrap; }
 .brand { display: flex; align-items: center; gap: 12px; min-width: 0; }
@@ -26,7 +35,7 @@ header { position: sticky; top: 0; z-index: 5; background: rgba(13,20,36,.92); b
 h1 { font-size: 1.35rem; margin: 0; font-weight: 700; letter-spacing: -0.01em; }
 .title { display: flex; flex-direction: column; gap: 2px; }
 #today { font-size: 0.82rem; color: var(--muted); }
-#updated { display: inline-flex; align-items: center; gap: 6px; font-size: 0.78rem; padding: 7px 11px; border-radius: 999px; color: #9ff0cf; background: rgba(79,209,165,.12); border: 1px solid rgba(79,209,165,.35); }
+#updated { display: inline-flex; align-items: center; gap: 6px; font-size: 0.78rem; padding: 7px 11px; border-radius: 999px; color: var(--ok); background: rgba(79,209,165,.12); border: 1px solid rgba(79,209,165,.35); }
 #updated::before { content: ""; width: 7px; height: 7px; border-radius: 50%; background: var(--ok); }
 nav { display: flex; gap: 6px; overflow-x: auto; padding: 4px; background: var(--card); border: 1px solid var(--line); border-radius: 14px; scrollbar-width: none; margin-bottom: 10px; }
 nav button { border: 0; background: transparent; color: var(--muted); padding: 9px 14px; border-radius: 10px;
@@ -63,8 +72,8 @@ section { display: none; } section.on { display: block; }
 .tile { border: 1px solid var(--line); border-radius: 14px; padding: 12px; cursor: pointer; background: var(--card2); text-align: left; font: inherit; color: inherit; }
 .tile:hover { border-color: var(--accent); }
 .tile.on { outline: 2px solid var(--accent); outline-offset: -1px; }
-.cmt { margin: 0; line-height: 1.7; font-size: 0.92rem; color: #cdd4e6; }
-#ind > .two .card { background: linear-gradient(140deg, #1c2550, #151d33 60%); }
+.cmt { margin: 0; line-height: 1.7; font-size: 0.92rem; color: var(--cmt); }
+#ind > .two .card { background: var(--hero); }
 .sess + .sess { margin-top: 8px; padding-top: 8px; border-top: 1px dashed var(--line); } .sess b { color: var(--accent); margin-right: 4px; }
 .indrow { display: flex; gap: 16px; flex-wrap: wrap; }
 .indrow > .card { flex: var(--n) 1 calc(var(--n) * 150px); min-width: 0; }
@@ -104,15 +113,68 @@ select { font: inherit; padding: 6px 8px; border-radius: 10px; border: 1px solid
 .bar .mid { position: absolute; left: 50%; top: -2px; bottom: -2px; width: 1px; background: var(--line); }
 .bar span:last-child { text-align: right; font-variant-numeric: tabular-nums; }
 .bar span:first-child { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+/* 라이트/다크 토글 */
+.right { display: flex; align-items: center; gap: 10px; flex-wrap: wrap; }
+.theme { display: inline-flex; align-items: center; gap: 8px; border: 2px solid var(--ok); border-radius: 999px; padding: 3px 3px 3px 12px;
+  background: var(--card); color: var(--text); font: inherit; font-size: 11px; font-weight: 700; line-height: 1.1; cursor: pointer;
+  box-shadow: 0 0 10px rgba(79,209,165,.45); text-align: left; }
+.theme i { width: 28px; height: 28px; border-radius: 50%; display: grid; place-items: center; background: var(--card2); font-style: normal; font-size: 15px; }
+/* 월간 캘린더 (배당·공모주 공용) */
+.calhead { display: flex; align-items: center; justify-content: space-between; gap: 10px; flex-wrap: wrap; margin-bottom: 12px; }
+.calnav { display: flex; align-items: center; gap: 12px; }
+.calnav b { font-size: 1.5rem; font-weight: 800; font-variant-numeric: tabular-nums; min-width: 6.5ch; text-align: center; }
+.calnav button, .seg button { border: 1px solid var(--line); background: var(--card2); color: var(--text); border-radius: 10px; padding: 6px 11px; font: inherit; cursor: pointer; }
+.seg { display: inline-flex; background: var(--card2); border: 1px solid var(--line); border-radius: 12px; padding: 3px; gap: 2px; }
+.seg button { border: 0; background: transparent; color: var(--muted); padding: 6px 12px; font-size: 0.82rem; }
+.seg button.on { background: var(--tabon); color: #fff; }
+.legend { display: flex; gap: 12px; color: var(--muted); font-size: 0.78rem; align-items: center; }
+.legend i { display: inline-block; width: 16px; height: 8px; border-radius: 4px; margin-right: 5px; vertical-align: middle; }
+.calwrap { overflow-x: auto; }
+.mcal { min-width: 640px; border: 1px solid var(--line); border-radius: 14px; overflow: hidden; }
+.mcal .dows { display: grid; grid-template-columns: repeat(7, minmax(0, 1fr)); background: var(--card2); }
+.mcal .dows div { text-align: center; font-size: 0.8rem; color: var(--muted); padding: 8px 0; }
+.mcal .dows div:first-child { color: var(--sun); } .mcal .dows div:last-child { color: var(--sat); }
+.cw { display: grid; grid-template-columns: repeat(7, minmax(0, 1fr)); column-gap: 0; row-gap: 3px; border-top: 1px solid var(--line); padding-bottom: 6px; }
+.cw .cd { grid-row: 1 / -1; border-left: 1px solid var(--line); background: transparent; border-top: 0; border-right: 0; border-bottom: 0;
+  font: inherit; color: var(--text); text-align: left; padding: 6px 8px; cursor: pointer; display: flex; justify-content: space-between; align-items: flex-start; }
+.cw .cd:first-child { border-left: 0; }
+.cw .cd .dn { font-weight: 700; font-size: 0.9rem; }
+.cw .cd .ct { font-size: 0.7rem; color: var(--muted); }
+.cw .cd.sun .dn { color: var(--sun); } .cw .cd.sat .dn { color: var(--sat); }
+.cw .cd.out { opacity: var(--dim); }
+.cw .cd.today .dn { background: var(--accent); color: #fff; border-radius: 999px; padding: 0 7px; }
+.cw .cd.sel { box-shadow: inset 0 0 0 2px var(--accent); }
+.cw .cd:hover { background: rgba(127,140,170,.08); }
+.ev { z-index: 1; margin: 0 3px; min-width: 0; height: 22px; border-radius: 7px; padding: 0 7px; font-size: 0.74rem; line-height: 20px;
+  white-space: nowrap; overflow: hidden; text-overflow: ellipsis; cursor: pointer; border: 1px solid hsl(var(--h) 65% 55% / .5);
+  background: hsl(var(--h) 70% 55% / var(--ev-a)); color: hsl(var(--h) 70% var(--ev-l)); font-weight: 600; }
+.ev small { font-weight: 400; opacity: .85; margin-left: 4px; }
+.ev.cl { border-top-left-radius: 0; border-bottom-left-radius: 0; margin-left: 0; border-left-style: dashed; }
+.ev.cr { border-top-right-radius: 0; border-bottom-right-radius: 0; margin-right: 0; border-right-style: dashed; }
+.ev.pin { border-style: dashed; background: transparent; }
+.more { z-index: 1; font-size: 0.72rem; color: var(--muted); padding: 0 8px; cursor: pointer; line-height: 16px; }
+.detail h3 { margin: 0 0 10px; font-size: 0.95rem; }
+.kv { display: grid; grid-template-columns: repeat(auto-fill, minmax(150px, 1fr)); gap: 10px; }
+.kv div { background: var(--card2); border: 1px solid var(--line); border-radius: 12px; padding: 10px 12px; }
+.kv .k { color: var(--muted); font-size: 0.75rem; } .kv .v { font-weight: 700; font-variant-numeric: tabular-nums; }
+.dtable td:first-child { white-space: normal; }
+.kpis { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 170px), 1fr)); gap: 12px; margin-bottom: 16px; }
+.kpi { background: var(--card); border: 1px solid var(--line); border-radius: 16px; padding: 16px; }
+.kpi .k { color: var(--muted); font-size: 0.8rem; } .kpi .v { font-size: 1.45rem; font-weight: 700; font-variant-numeric: tabular-nums; }
+.kpi .c { font-size: 0.78rem; }
+.src { color: var(--muted); font-size: 0.75rem; margin: 4px 2px 0; opacity: .85; }
+.note { color: var(--muted); font-size: 0.78rem; margin: -6px 0 10px; }
 </style>
 </head>
 <body>
 <header><div class="wrap">
-  <div class="top"><div class="brand"><div class="logo">📊</div><div class="title"><h1>마켓 대시보드</h1><span id="today"></span></div></div><span id="updated"></span></div>
+  <div class="top"><div class="brand"><div class="logo">📊</div><div class="title"><h1>마켓 대시보드</h1><span id="today"></span></div></div><div class="right"><span id="updated"></span><button class="theme" id="theme" type="button" aria-label="라이트/다크 모드 전환"><span id="theme-l">LIGHT<br>MODE</span><i id="theme-i">☀️</i></button></div></div>
   <nav id="tabs">
     <button data-t="ind" class="on">지표</button>
     <button data-t="kr">한국장</button>
     <button data-t="us">미국장</button>
+    <button data-t="funds">자금추이</button>
+    <button data-t="div">배당</button>
     <button data-t="news">뉴스</button>
   </nav>
   <nav id="subtabs" class="sub"></nav>
@@ -126,6 +188,7 @@ select { font: inherit; padding: 6px 8px; border-radius: 10px; border: 1px solid
     </div>
     <div id="ind-groups"></div>
     <div class="card"><h2><span id="ind-chart-title">추이</span><small>브리핑 시점 기준</small></h2><div class="chartbox"><canvas id="ind-chart"></canvas></div></div>
+    <p class="src">출처: 네이버 증권(국내·미국 지수, 금리, 환율, 원자재, VIX, 가상자산) · CNN Fear &amp; Greed Index · 마감 코멘트는 한국장·미국장 탭과 같음</p>
   </section>
 
   <section id="kr-close">
@@ -140,6 +203,7 @@ select { font: inherit; padding: 6px 8px; border-radius: 10px; border: 1px solid
       <div class="card"><h2>약한 테마 15</h2><div id="kr-down"></div></div>
     </div>
     <div class="card"><h2>지수 등락률 추이</h2><div class="chartbox"><canvas id="kr-chart"></canvas></div></div>
+    <p class="src">출처: 네이버 증권 — 코스피·코스닥 지수, 투자자별 매매동향, 테마별 시세 (15:30 정규장 / 20:00 NXT 마감 후 기록) · NXT 급등락: 네이버 증권 NXT 시세</p>
   </section>
 
   <section id="kr-rank">
@@ -148,6 +212,7 @@ select { font: inherit; padding: 6px 8px; border-radius: 10px; border: 1px solid
       <div class="card"><h2>자주 등장한 종목 <small id="freq-sub"></small></h2><div class="chips" id="freq"></div></div>
       <div class="card"><h2><span id="rank-chart-title">종목 순위 추이</span><small>종목명을 누르세요</small></h2><div class="chartbox"><canvas id="rank-chart"></canvas></div></div>
     </div>
+    <p class="src">출처: 네이버 증권 — 시가총액·거래대금·인기검색·52주 신고가/신저가·NXT 순위</p>
   </section>
 
   <section id="us-close">
@@ -158,27 +223,56 @@ select { font: inherit; padding: 6px 8px; border-radius: 10px; border: 1px solid
       <div class="card"><h2>약한 테마</h2><div id="us-down"></div></div>
     </div>
     <div class="card"><h2>지수 등락률 추이</h2><div class="chartbox"><canvas id="us-chart"></canvas></div></div>
+    <p class="src">출처: Yahoo Finance — 미국 지수·테마별 대표 종목 시세</p>
   </section>
 
   <section id="us-earn">
     <div class="card"><h2><span id="earn-title">실적발표</span><small>시총 100억달러 이상 · 시간은 한국시간 기준</small></h2><div id="earn-day"></div></div>
     <div class="card"><h2>실적발표 캘린더 <small id="earn-ts"></small></h2><div class="scroll"><div id="earn-cal"></div></div></div>
+    <p class="src">출처: Nasdaq 실적발표 캘린더 (시가총액 포함) · Yahoo Finance 확정 발표일 보정</p>
   </section>
 
   <section id="news">
     <div class="row"><select id="news-snap"></select></div>
     <div id="news-body"></div>
+    <p class="src">출처: 네이버 증권 뉴스 — 실시간 속보·주요 뉴스·많이 본 뉴스</p>
   </section>
 
   <section id="kr-ipo">
+    <div class="card"><div class="calhead"><div class="calnav"><button data-m="-1" aria-label="이전 달">‹</button><b id="ipocal-ym"></b><button data-m="1" aria-label="다음 달">›</button></div>
+      <div class="legend"><span><i style="background:hsl(210 70% 55% / .35)"></i>청약 기간</span><span><i style="border:1px dashed var(--muted)"></i>상장일</span></div></div>
+      <div class="calwrap"><div id="ipocal"></div></div></div>
+    <div class="card detail" id="ipo-detail"></div>
     <div class="card"><h2>📋 상장대기 <small id="ipo-ts"></small></h2><div class="scroll"><table id="ipo-wait"></table></div></div>
     <div class="card"><h2>🗓 청약예정</h2><div class="scroll"><table id="ipo-up"></table></div></div>
+    <p class="src">출처: 네이버 증권 공모주 일정 (수요예측·청약·상장 단계별 목록, 공모철회 제외)</p>
+  </section>
+  <section id="div">
+    <div class="card"><div class="calhead"><div class="calnav"><button data-m="-1" aria-label="이전 달">‹</button><b id="divcal-ym"></b><button data-m="1" aria-label="다음 달">›</button></div>
+      <div class="seg" id="div-mode"><button data-v="ex" class="on">배당락일</button><button data-v="pay">지급일</button></div></div>
+      <p class="note" id="div-note"></p>
+      <div class="calwrap"><div id="divcal"></div></div></div>
+    <div class="card detail" id="div-detail"></div>
+    <p class="src">출처: Nasdaq 배당 캘린더(배당락일·기준일·지급일·배당금) · 시가총액·가격: Nasdaq 종목 스크리너/시세 · 배당률 = 연 배당 ÷ 현재가</p>
+  </section>
+
+  <section id="funds">
+    <div class="kpis" id="funds-kpis"></div>
+    <div class="row"><div class="seg" id="funds-range"><button data-v="63">3개월</button><button data-v="126">6개월</button><button data-v="252" class="on">1년</button><button data-v="0">전체</button></div></div>
+    <div class="two">
+      <div class="card"><h2>거래대금 <small>KRX · 조원</small></h2><p class="note">12/1부터 매일 장 마감 후 쌓여요 (과거치 무료 소스 없음)</p><div class="chartbox"><canvas id="funds-tv"></canvas></div></div>
+      <div class="card"><h2>고객예탁금 <small>조원 · 투자자예탁금</small></h2><div class="chartbox"><canvas id="funds-dep"></canvas></div></div>
+      <div class="card"><h2>신용잔고 <small>조원 · 코스피+코스닥 합계</small></h2><div class="chartbox"><canvas id="funds-credit"></canvas></div></div>
+      <div class="card"><h2>주식형 펀드 <small>조원 · 설정액</small></h2><div class="chartbox"><canvas id="funds-fund"></canvas></div></div>
+    </div>
+    <p class="note" id="funds-ts" style="margin-top:4px"></p>
+    <p class="src">출처: 고객예탁금·신용잔고·주식형 펀드: 네이버 증권 증시자금동향(금융투자협회 공시) · 거래대금: 네이버 증권 코스피·코스닥 지수</p>
   </section>
 </main>
 
 <script>
 const KINDS = ["briefing", "market_cap", "trading_value", "popular", "week52", "nxt_movers", "ipo",
-  "us_market", "earnings", "kr_market", "news_FLASHNEWS", "news_MAINNEWS", "news_RANKNEWS"];
+  "us_market", "earnings", "kr_market", "news_FLASHNEWS", "news_MAINNEWS", "news_RANKNEWS", "dividends", "funds"];
 const SUBTABS = { kr: [["kr-close", "마감 코멘트"], ["kr-rank", "순위"], ["kr-ipo", "공모주"]], us: [["us-close", "마감 코멘트"], ["us-earn", "실적"]] };
 // 코인은 이름이 키라서 아래 그룹에 없는 나머지를 코인으로 본다
 const IND_GROUPS = [["🇰🇷 한국", ["kospi", "kosdaq"]], ["🇺🇸 미국", ["dow", "nasdaq", "sp500", "sox"]],
@@ -220,11 +314,12 @@ async function load() {
   $("today").textContent = `${now.getUTCFullYear()}년 ${now.getUTCMonth() + 1}월 ${now.getUTCDate()}일 ${"일월화수목금토"[now.getUTCDay()]}요일`;
   $("updated").textContent = latest ? `최근 갱신 ${fmtTs(latest)}` : "데이터 없음";
   renderInd(); renderKR(); renderRankSelectors(); renderUS(); renderEarn(); renderNews(); renderIPO();
+  renderIpoCal(); renderDiv(); renderFunds();
   // 지표 탭 맨 위에 한국·미국 마감 코멘트를 그대로 복사해 보여줌
   for (const m of ["kr", "us"]) { $(`ind-${m}-ts`).textContent = $(`${m}-ts`).textContent; $(`ind-${m}-comment`).innerHTML = $(`${m}-comment`).innerHTML; }
 }
 
-function lineChart(id, labels, datasets) {
+function lineChart(id, labels, datasets, opts = {}) {
   Chart.defaults.font.family = getComputedStyle(document.body).fontFamily;
   charts[id]?.destroy();
   const grid = css("--line"), muted = css("--muted");
@@ -232,10 +327,10 @@ function lineChart(id, labels, datasets) {
     type: "line", data: { labels, datasets },
     options: { responsive: true, maintainAspectRatio: false, interaction: { mode: "index", intersect: false },
       plugins: { legend: { display: datasets.length > 1, labels: { color: muted, boxWidth: 12 } },
-        tooltip: { backgroundColor: "#0a1020", borderColor: grid, borderWidth: 1, padding: 10, cornerRadius: 10 } },
-      scales: { x: { ticks: { color: muted, maxRotation: 0, autoSkip: true }, grid: { color: grid } },
+        tooltip: { backgroundColor: css("--tip"), titleColor: css("--text"), bodyColor: css("--text"), borderColor: grid, borderWidth: 1, padding: 10, cornerRadius: 10 } },
+      scales: { x: { ticks: { color: muted, maxRotation: 0, autoSkip: true, maxTicksLimit: 8 }, grid: { color: grid } },
         y: { ticks: { color: muted, precision: datasets[0]?.reverseY ? 0 : undefined }, grid: { color: grid },
-          reverse: !!datasets[0]?.reverseY, min: datasets[0]?.reverseY ? 1 : undefined } } }
+          reverse: !!datasets[0]?.reverseY, min: datasets[0]?.reverseY ? 1 : undefined } }, ...opts }
   });
 }
 
@@ -442,6 +537,174 @@ function renderIPO() {
 }
 
 // 탭 id: 상위 탭(ind, news) 또는 하위 탭(kr-rank 등). 상위 탭만 고르면 마지막으로 본 하위 탭으로 간다
+// ===== 라이트/다크 모드 =====
+function applyTheme(t) {
+  document.documentElement.dataset.theme = t;
+  $("theme-l").innerHTML = t === "light" ? "DARK<br>MODE" : "LIGHT<br>MODE";
+  $("theme-i").textContent = t === "light" ? "🌙" : "☀️";
+}
+let theme = "dark";
+try { theme = localStorage.getItem("theme") || "dark"; } catch (e) {}
+applyTheme(theme);
+$("theme").onclick = () => {
+  theme = theme === "light" ? "dark" : "light"; applyTheme(theme);
+  try { localStorage.setItem("theme", theme); } catch (e) {}
+  if (D.briefing) load();  // 차트 색을 새 테마 변수로 다시 그림
+};
+
+// ===== 월간 캘린더 (배당·공모주 공용) =====
+// events: [{key, start, end, html, hue, pin}] (날짜는 "YYYY-MM-DD"), 주 단위로 레인을 나눠 막대를 그린다
+const iso = d => `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, "0")}-${String(d.getDate()).padStart(2, "0")}`;
+const addDays = (s, n) => { const d = new Date(s + "T00:00:00"); d.setDate(d.getDate() + n); return iso(d); };
+const hueOf = s => { let h = 0; for (const c of String(s)) h = (h * 31 + c.charCodeAt(0)) >>> 0; return [210, 25, 145, 275, 340, 45, 185, 0][h % 8]; };
+function monthCal(el, ym, events, { maxLanes = 4, selected, onDay, onEvent, count } = {}) {
+  const [y, m] = ym.split("-").map(Number), first = new Date(y, m - 1, 1);
+  let cur = iso(new Date(y, m - 1, 1 - first.getDay()));
+  const today = kstToday(), weeks = [];
+  while (true) {
+    const days = [...Array(7)].map((_, i) => addDays(cur, i));
+    weeks.push(days);
+    cur = addDays(cur, 7);
+    if (cur.slice(0, 7) !== ym) break;
+  }
+  const html = weeks.map(days => {
+    const ws = days[0], we = days[6];
+    const segs = events.filter(e => e.start <= we && (e.end || e.start) >= ws)
+      .map(e => ({ e, s: e.start < ws ? ws : e.start, t: (e.end || e.start) > we ? we : (e.end || e.start) }))
+      .sort((a, b) => a.s.localeCompare(b.s) || b.t.localeCompare(a.t) || (b.e.rank ?? 0) - (a.e.rank ?? 0));
+    const laneEnd = [], hidden = {};
+    for (const g of segs) {
+      let l = laneEnd.findIndex(end => end < g.s);
+      if (l < 0) { l = laneEnd.length; laneEnd.push(""); }
+      laneEnd[l] = g.t; g.l = l;
+      if (l >= maxLanes) for (let d = g.s; d <= g.t; d = addDays(d, 1)) hidden[d] = (hidden[d] || 0) + 1;
+    }
+    const lanes = Math.min(laneEnd.length, maxLanes), anyMore = Object.keys(hidden).length > 0;
+    const rows = `30px${lanes ? ` repeat(${lanes}, 22px)` : ""}${anyMore ? " 16px" : ""} minmax(8px, auto)`;
+    const cells = days.map((d, i) => {
+      const n = count ? count(d) : 0;
+      return `<button class="cd ${d.slice(0, 7) !== ym ? "out" : ""} ${i === 0 ? "sun" : i === 6 ? "sat" : ""} ${d === today ? "today" : ""} ${d === selected ? "sel" : ""}" style="grid-column:${i + 1}" data-d="${d}">
+        <span class="dn">${+d.slice(8)}</span>${n ? `<span class="ct">${n}건</span>` : ""}</button>`;
+    }).join("");
+    const bars = segs.filter(g => g.l < maxLanes).map(g => {
+      const c1 = days.indexOf(g.s) + 1, c2 = days.indexOf(g.t) + 2;
+      const cl = g.e.start < g.s ? " cl" : "", cr = (g.e.end || g.e.start) > g.t ? " cr" : "";
+      return `<div class="ev${cl}${cr}${g.e.pin ? " pin" : ""}" style="--h:${g.e.hue};grid-row:${g.l + 2};grid-column:${c1} / ${c2}" data-k="${esc(g.e.key)}" title="${esc(g.e.title || "")}">${g.e.html}</div>`;
+    }).join("");
+    const more = Object.entries(hidden).map(([d, n]) =>
+      `<div class="more" style="grid-row:${lanes + 2};grid-column:${days.indexOf(d) + 1}" data-d="${d}">+${n}건</div>`).join("");
+    return `<div class="cw" style="grid-template-rows:${rows}">${cells}${bars}${more}</div>`;
+  }).join("");
+  el.innerHTML = `<div class="mcal"><div class="dows">${[..."일월화수목금토"].map(x => `<div>${x}</div>`).join("")}</div>${html}</div>`;
+  el.querySelectorAll("[data-d]").forEach(b => b.onclick = () => onDay?.(b.dataset.d));
+  el.querySelectorAll(".ev").forEach(b => b.onclick = ev => { ev.stopPropagation(); onEvent?.(b.dataset.k); });
+}
+function calNav(id, state, rerender) {
+  document.querySelectorAll(`#${id}-ym`).forEach(b => b.textContent = state.ym.replace("-", "."));
+  b$(id).forEach(btn => btn.onclick = () => {
+    const [y, m] = state.ym.split("-").map(Number), d = new Date(y, m - 1 + +btn.dataset.m, 1);
+    state.ym = iso(d).slice(0, 7); rerender();
+  });
+}
+const b$ = id => $(`${id}-ym`).parentElement.querySelectorAll("button[data-m]");
+
+// ===== 공모주 청약 캘린더 =====
+const ipoState = { ym: kstToday().slice(0, 7), sel: kstToday(), key: null };
+function ipoItems() {
+  // 스냅샷 전체를 합쳐 지난 청약도 남기고, 같은 종목은 최신 스냅샷 값으로
+  const by = new Map();
+  for (const s of D.ipo || []) for (const x of [...(s.data.calendar || []), ...(s.data.waiting || []), ...(s.data.upcoming || [])])
+    if (x.poStartDate && !(x.ipoStatus || "").includes("철회")) by.set(x.ipoCode || x.compName, x);
+  return [...by.values()];
+}
+function renderIpoCal() {
+  if (!$("ipocal")) return;
+  const items = ipoItems();
+  const evs = items.flatMap(x => {
+    const key = x.ipoCode || x.compName, hue = hueOf(x.compName);
+    const out = [{ key, start: x.poStartDate, end: x.poEndDate || x.poStartDate, hue, title: `${x.compName} 청약 ${x.poStartDate}~${x.poEndDate}`,
+      html: `${esc(x.compName)}<small>${esc(band(x))}</small>` }];
+    if (x.lcalDate) out.push({ key, start: x.lcalDate, hue, pin: true, rank: -1, title: `${x.compName} 상장 ${x.lcalDate}`, html: `🔔 ${esc(x.compName)} 상장` });
+    return out;
+  });
+  const rer = () => renderIpoCal();
+  calNav("ipocal", ipoState, rer);
+  monthCal($("ipocal"), ipoState.ym, evs, { maxLanes: 5, selected: ipoState.sel,
+    onDay: d => { ipoState.sel = d; ipoState.key = null; rer(); }, onEvent: k => { ipoState.key = k; rer(); } });
+  const sel = ipoState.key ? items.filter(x => (x.ipoCode || x.compName) === ipoState.key)
+    : items.filter(x => (x.poStartDate <= ipoState.sel && ipoState.sel <= (x.poEndDate || x.poStartDate)) || x.lcalDate === ipoState.sel);
+  const title = ipoState.key ? `🗓 ${esc(sel[0]?.compName || "")}` : `🗓 ${ipoState.sel.slice(5).replace("-", "/")} 청약·상장`;
+  $("ipo-detail").innerHTML = `<h2>${title}</h2>` + (sel.length ? `<div class="scroll"><table class="dtable"><tr><th>종목</th><th>시장</th><th>청약</th><th>공모가</th><th>경쟁률</th><th>상장일</th><th>상태</th><th>주간사</th></tr>${sel.map(x =>
+    `<tr><td><b>${esc(x.compName)}</b><div class="sym">${esc(x.compUpjong || "")}</div></td><td>${esc(x.marketType || "")}</td>
+     <td>${esc((x.poStartDate || "").slice(5))} ~ ${esc((x.poEndDate || "").slice(5))}</td><td>${esc(band(x))}</td>
+     <td>${x.fnlCmptRatio ? num(+x.fnlCmptRatio) + ":1" : "미정"}</td><td>${esc(x.lcalDate || "미정")}</td><td>${esc(x.ipoStatus || "")}</td><td>${esc(x.orgNm || "")}</td></tr>`).join("")}</table></div>`
+    : '<div class="empty">이 날짜에는 청약·상장 일정이 없어요. 캘린더에서 날짜나 종목을 눌러보세요.</div>');
+}
+
+// ===== 미국 배당 캘린더 =====
+const divState = { ym: kstToday().slice(0, 7), sel: kstToday(), mode: "ex" };
+const dollar = v => v == null ? "-" : "$" + Number(v).toLocaleString("en-US", { maximumFractionDigits: 4 });
+function renderDiv() {
+  if (!$("divcal")) return;
+  const last = D.dividends?.at(-1);
+  if (!last) { $("divcal").innerHTML = '<div class="empty">아직 데이터가 없어요.</div>'; return; }
+  const items = last.data.items, f = divState.mode;
+  $("div-note").textContent = `시총 100억달러 이상 종목 + 주요 배당 ETF · 미국 날짜 기준 · 갱신 ${fmtTs(last.ts)} · 수집 범위 ${last.data.range.join(" ~ ")}`;
+  document.querySelectorAll("#div-mode button").forEach(b => {
+    b.classList.toggle("on", b.dataset.v === f);
+    b.onclick = () => { divState.mode = b.dataset.v; renderDiv(); };
+  });
+  const evs = items.filter(x => x[f]).map((x, i) => ({ key: x.symbol + "|" + x.ex, start: x[f], hue: x.etf ? 145 : hueOf(x.symbol), rank: -i,
+    title: `${x.name} (${x.symbol}) ${dollar(x.rate)}`, html: `${esc(x.name)}<small>${dollar(x.rate)}</small>` }));
+  const cnt = {}; evs.forEach(e => cnt[e.start] = (cnt[e.start] || 0) + 1);
+  calNav("divcal", divState, renderDiv);
+  monthCal($("divcal"), divState.ym, evs, { maxLanes: 4, selected: divState.sel, count: d => cnt[d] || 0,
+    onDay: d => { divState.sel = d; renderDiv(); },
+    onEvent: k => { divState.sel = items.find(x => x.symbol + "|" + x.ex === k)?.[f] || divState.sel; renderDiv(); } });
+  const sel = items.filter(x => x[f] === divState.sel);
+  $("div-detail").innerHTML = `<h2>💵 ${divState.sel.slice(5).replace("-", "/")} ${f === "ex" ? "배당락" : "배당 지급"} <small>${sel.length}건 · 시총순</small></h2>` +
+    (sel.length ? `<div class="scroll"><table class="dtable"><tr><th>종목</th><th>시총</th><th>배당금</th><th>연 배당</th><th>배당률</th><th>배당락일</th><th>기준일</th><th>지급일</th></tr>${sel.map(x =>
+      `<tr><td><b>${esc(x.name)}</b><span class="sym">${esc(x.symbol)}${x.etf ? " · ETF" : ""}</span></td><td>${x.etf ? "-" : num(x.cap, 0) + "B"}</td><td>${dollar(x.rate)}</td><td>${dollar(x.annual)}</td>
+       <td>${x.yield != null ? x.yield.toFixed(2) + "%" : "-"}</td><td>${esc(x.ex || "")}</td><td>${esc(x.record || "")}</td><td>${esc(x.pay || "")}</td></tr>`).join("")}</table></div>`
+      : '<div class="empty">이 날짜에는 없어요. 캘린더에서 날짜를 눌러보세요.</div>');
+}
+
+// ===== 증시 자금추이 =====
+let fundsRange = 252;
+function renderFunds() {
+  if (!$("funds-dep")) return;
+  document.querySelectorAll("#funds-range button").forEach(b => {
+    b.classList.toggle("on", +b.dataset.v === fundsRange);
+    b.onclick = () => { fundsRange = +b.dataset.v; renderFunds(); };
+  });
+  const f = D.funds?.at(-1)?.data;
+  const lbl = d => d.slice(2, 7).replace("-", ".") + "." + d.slice(8);
+  const small = { pointRadius: 0, borderWidth: 2, tension: .15 };
+  const noLegend = { plugins: { legend: { display: false }, tooltip: { backgroundColor: css("--tip"), titleColor: css("--text"), bodyColor: css("--text"), borderColor: css("--line"), borderWidth: 1 } } };
+  if (f) {
+    const n = fundsRange ? Math.max(0, f.dates.length - fundsRange) : 0, cut = a => a.slice(n);
+    const jo = a => cut(a).map(v => v == null ? null : Math.round(v / 100) / 100);
+    const L = cut(f.dates).map(lbl);
+    lineChart("funds-dep", L, [{ label: "고객예탁금", data: jo(f.deposit), borderColor: "#4fd1a5", ...small }], noLegend);
+    lineChart("funds-credit", L, [{ label: "신용잔고", data: jo(f.credit), borderColor: "#ffa94d", ...small }], noLegend);
+    lineChart("funds-fund", L, [{ label: "주식형 펀드", data: jo(f.fund_stock), borderColor: "#a393ff", ...small }], noLegend);
+    const kpi = (k, arr, color) => {
+      const v = arr.at(-1), p = arr.at(-2), w = arr.at(-6);
+      const d = v - p, dw = v - w;
+      return `<div class="kpi"><div class="k">${k}</div><div class="v" style="color:${color}">${(v / 1e4).toFixed(1)}조</div>
+        <div class="c"><span class="${cls(d)}">${d >= 0 ? "+" : ""}${num(d / 1e4, 2)}조</span> <span style="color:var(--muted)">전일</span> ·
+        <span class="${cls(dw)}">${dw >= 0 ? "+" : ""}${num(dw / 1e4, 2)}조</span> <span style="color:var(--muted)">1주</span></div></div>`;
+    };
+    $("funds-kpis").innerHTML = kpi("고객예탁금", f.deposit, "#4fd1a5") + kpi("신용잔고", f.credit, "#ffa94d") + kpi("주식형 펀드", f.fund_stock, "#a393ff");
+    $("funds-ts").textContent = `최근 ${f.dates.at(-1)} · 예탁금·신용잔고는 1~2영업일 늦게 공시돼요`;
+  }
+  const byDate = new Map((D.kr_market || []).map(s => [s.data.date, s]));
+  const tv = [...byDate.values()].filter(s => Object.values(s.data.indices).some(x => x.value != null));
+  lineChart("funds-tv", tv.map(s => lbl(s.data.date)), [
+    { label: "코스피", data: tv.map(s => s.data.indices["코스피"]?.value ?? null), borderColor: "#6cb6ff", ...small, pointRadius: tv.length < 30 ? 3 : 0 },
+    { label: "코스닥", data: tv.map(s => s.data.indices["코스닥"]?.value ?? null), borderColor: "#ffa94d", ...small, pointRadius: tv.length < 30 ? 3 : 0 }]);
+}
+
 const lastSub = { kr: "kr-close", us: "us-close" };
 function showTab(id) {
   if (!document.getElementById(id) && !SUBTABS[id]) id = "ind";
