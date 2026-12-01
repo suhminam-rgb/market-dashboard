@@ -60,6 +60,7 @@ section { display: none; } section.on { display: block; }
 .grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(150px, 1fr)); gap: 8px; }
 .tile { border: 1px solid var(--line); border-radius: 10px; padding: 10px; cursor: pointer; background: var(--card); text-align: left; font: inherit; color: inherit; }
 .tile.on { outline: 2px solid var(--accent); }
+.sess + .sess { margin-top: 8px; padding-top: 8px; border-top: 1px dashed var(--line); } .sess b { color: var(--accent); margin-right: 4px; }
 .indrow { display: flex; gap: 14px; flex-wrap: wrap; }
 .indrow > .card { flex: var(--n) 1 calc(var(--n) * 150px); min-width: 0; }
 #ind-groups .grid { grid-template-columns: repeat(var(--n), minmax(0, 1fr)); }
@@ -298,10 +299,16 @@ function bars(el, items) {
   }).join("");
 }
 function renderKR() {
-  const hist = D.kr_market, last = hist.at(-1);
+  // 하루 최대 2건(15:30 정규장 krx / 20:00 NXT nxt): 추이는 날짜별 마지막 스냅샷만 사용
+  const byDate = new Map(D.kr_market.map(s => [s.data.date, s]));
+  const hist = [...byDate.values()], last = hist.at(-1);
   if (!last) { $("kr-comment").innerHTML = '<span class="empty">아직 데이터가 없어요.</span>'; return; }
   $("kr-ts").textContent = last.data.date;
-  $("kr-comment").textContent = last.data.comment;
+  const SESS = { krx: "15:30 정규장 마감", nxt: "20:00 NXT 마감" };
+  const today = D.kr_market.filter(s => s.data.date === last.data.date);
+  $("kr-comment").innerHTML = today.length > 1 || today[0].data.session
+    ? today.map(s => `<div class="sess"><b>${SESS[s.data.session] || ""}</b> ${esc(s.data.comment)}</div>`).join("")
+    : esc(last.data.comment);
   const flowRow = ([k, v]) => `<div class="flow"><span>${k}</span><span class="${cls(v)}">${v >= 0 ? "+" : ""}${num(v, 0)}억</span></div>`;
   $("kr-idx").innerHTML = Object.entries(last.data.indices).map(([n, x]) =>
     `<div class="card idxcard"><div class="idx">
