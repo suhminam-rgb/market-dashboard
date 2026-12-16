@@ -851,10 +851,12 @@ async function trLoad() {
 function trSetupHtml(msg) {
   const { u } = trCfg();
   return `<div class="card tr-setup"><h2>자동매매 연결</h2>
-    <p class="note" style="margin:0 0 12px">텔레그램으로 받은 링크를 누르면 자동으로 연결돼요. 직접 넣으려면:</p>
+    <p class="note" style="margin:0 0 12px">연결 정보는 브라우저마다 따로 저장돼요. 텔레그램 안에서 연 것과 크롬·사파리·홈화면 아이콘은 서로 다른 브라우저라서, 여기서 한 번 더 연결해야 해요.<br>텔레그램으로 받은 연결 링크를 길게 눌러 복사한 뒤 아래에 붙여넣으세요.</p>
     ${msg ? `<p class="down" style="margin:0 0 10px">${esc(msg)}</p>` : ""}
+    <input id="tr-in-link" placeholder="연결 링크 붙여넣기 (https://…#trade?u=…&k=…)" autocomplete="off">
+    <details style="margin:0 0 8px"><summary class="note">서버 주소와 비밀번호를 따로 넣기</summary>
     <input id="tr-in-u" placeholder="서버 주소 (https://….workers.dev)" value="${esc(u)}" autocomplete="off">
-    <input id="tr-in-k" placeholder="비밀번호" type="password" autocomplete="off">
+    <input id="tr-in-k" placeholder="비밀번호" type="password" autocomplete="off"></details>
     <button type="button" id="tr-in-save">연결</button></div>`;
 }
 
@@ -866,7 +868,12 @@ function renderTrade() {
   if (!u || !k || (TR.err && !TR.snap)) {
     eng.className = "tr-pill off"; eng.textContent = "연결 전"; mode.hidden = true; $("tr-age").textContent = "";
     body.innerHTML = trSetupHtml(TR.err);
-    $("tr-in-save").onclick = () => { trSave($("tr-in-u").value.trim(), $("tr-in-k").value.trim()); TR.err = ""; trLoad(); };
+    $("tr-in-save").onclick = () => {
+      let nu = $("tr-in-u").value.trim(), nk = $("tr-in-k").value.trim();
+      const link = $("tr-in-link").value.trim(), i = link.indexOf("trade?");
+      if (i >= 0) { const q = new URLSearchParams(link.slice(i + 6)); nu = q.get("u") || nu; nk = q.get("k") || nk; }
+      if (!nu || !nk) { TR.err = "링크 전체를 붙여넣어 주세요"; TR.snap = null; renderTrade(); return; }
+      trSave(nu, nk); TR.err = ""; trLoad(); };
     return;
   }
   const s = TR.snap;
