@@ -164,6 +164,48 @@ select { font: inherit; padding: 6px 8px; border-radius: 10px; border: 1px solid
 .kpi .c { font-size: 0.78rem; }
 .src { color: var(--muted); font-size: 0.75rem; margin: 4px 2px 0; opacity: .85; }
 .note { color: var(--muted); font-size: 0.78rem; margin: -6px 0 10px; }
+
+/* ===== 자동매매 탭 ===== */
+.tr-bar { display: flex; align-items: center; gap: 8px; margin-bottom: 12px; flex-wrap: wrap; }
+.tr-pill { display: inline-flex; align-items: center; gap: 6px; padding: 6px 12px; border-radius: 999px; font-size: 0.82rem; font-weight: 600; border: 1px solid var(--line); background: var(--card); }
+.tr-pill.on { color: var(--ok); border-color: rgba(79,209,165,.45); background: rgba(79,209,165,.1); }
+.tr-pill.on::before { content: ""; width: 8px; height: 8px; border-radius: 50%; background: var(--ok); }
+.tr-pill.pause { color: #f2b544; border-color: rgba(242,181,68,.45); }
+.tr-pill.off { color: var(--muted); } .tr-pill[hidden] { display: none; }
+.tr-pill.mode { color: var(--accent); }
+.tr-pill.live { color: var(--up); border-color: var(--up); }
+.tr-bar .sp { flex: 1; }
+.tr-bar button { border: 1px solid var(--line); background: var(--card); color: var(--text); border-radius: 10px; padding: 6px 10px; cursor: pointer; font: inherit; font-size: 0.85rem; }
+.tr-alert { background: rgba(242,181,68,.12); border: 1px solid rgba(242,181,68,.4); color: var(--text); border-radius: 14px; padding: 12px 14px; margin-bottom: 14px; font-size: 0.9rem; font-weight: 500; }
+.tr-alert b { color: #f2b544; margin-right: 6px; }
+.tr-hero { background: linear-gradient(140deg, #2b3a8f, #1b2563 70%); color: #fff; border: 0; position: relative; overflow: hidden; }
+.tr-hero::after { content: ""; position: absolute; right: -40px; top: -40px; width: 170px; height: 170px; border-radius: 50%; background: rgba(255,255,255,.06); }
+.tr-hero .hd { display: flex; justify-content: space-between; font-size: 0.82rem; opacity: .8; margin-bottom: 12px; }
+.tr-hero .ln { display: flex; align-items: center; gap: 12px; margin: 6px 0 4px; flex-wrap: wrap; }
+.tr-hero .cur { font-size: 0.75rem; padding: 3px 9px; border-radius: 8px; background: rgba(255,255,255,.14); }
+.tr-hero .big { font-size: 1.9rem; font-weight: 700; font-variant-numeric: tabular-nums; letter-spacing: -0.01em; }
+.tr-hero .chg { display: inline-block; margin: 0 0 10px 52px; font-size: 0.82rem; padding: 4px 10px; border-radius: 999px; background: rgba(255,255,255,.12); font-variant-numeric: tabular-nums; }
+.tr-hero .ft { display: flex; justify-content: space-between; font-size: 0.8rem; opacity: .8; margin-top: 8px; gap: 8px; flex-wrap: wrap; }
+.tr-hero .chg.up { color: #ffb3b3; } .tr-hero .chg.down { color: #b3d4ff; }
+.tr-two { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); gap: 12px; margin-bottom: 16px; }
+.tr-two .card { margin: 0; padding: 16px; }
+.tr-day .v { font-size: 1.35rem; font-weight: 700; font-variant-numeric: tabular-nums; margin: 4px 0 6px; }
+.tr-day .k { color: var(--muted); font-size: 0.85rem; }
+.tr-day .s { color: var(--muted); font-size: 0.8rem; }
+.tr-bar2 { height: 5px; border-radius: 9px; background: var(--card2); margin: 8px 0; overflow: hidden; }
+.tr-bar2 i { display: block; height: 100%; background: var(--ok); border-radius: 9px; }
+.tr-list .it { display: flex; justify-content: space-between; align-items: center; gap: 10px; padding: 12px 0; border-bottom: 1px solid var(--line); }
+.tr-list .it:last-child { border-bottom: 0; }
+.tr-list .nm { font-weight: 600; } .tr-list .nm small { color: var(--muted); font-weight: 400; margin-left: 6px; }
+.tr-list .sub { color: var(--muted); font-size: 0.82rem; margin-top: 2px; font-variant-numeric: tabular-nums; }
+.tr-list .rt { text-align: right; font-weight: 600; font-variant-numeric: tabular-nums; white-space: nowrap; }
+.tr-list .rt small { display: block; font-weight: 400; font-size: 0.8rem; }
+.tr-tag { font-size: 0.72rem; padding: 2px 7px; border-radius: 6px; background: var(--chip); color: var(--muted); margin-right: 6px; }
+.tr-tag.buy { color: var(--up); } .tr-tag.sell { color: var(--down); }
+.tr-setup input { width: 100%; padding: 10px 12px; border-radius: 10px; border: 1px solid var(--line); background: var(--card2); color: var(--text); font: inherit; margin-bottom: 8px; }
+.tr-setup button { padding: 10px 16px; border-radius: 10px; border: 0; background: var(--tabon); color: #fff; font: inherit; cursor: pointer; }
+.tr-foot { color: var(--muted); font-size: 0.78rem; text-align: center; margin-top: 6px; }
+.tr-foot button { background: none; border: 0; color: var(--muted); text-decoration: underline; cursor: pointer; font: inherit; }
 </style>
 </head>
 <body>
@@ -177,6 +219,7 @@ select { font: inherit; padding: 6px 8px; border-radius: 10px; border: 1px solid
     <button data-t="div">배당</button>
     <button data-t="earnings">실적</button>
     <button data-t="news">뉴스</button>
+    <button data-t="trade">자동매매</button>
   </nav>
   <nav id="subtabs" class="sub"></nav>
 </div></header>
@@ -278,6 +321,11 @@ select { font: inherit; padding: 6px 8px; border-radius: 10px; border: 1px solid
     <p class="note" id="funds-ts" style="margin-top:4px"></p>
     <p class="src">출처: 고객예탁금·신용잔고·주식형 펀드: 네이버 증권 증시자금동향(금융투자협회 공시) · 거래대금: 네이버 증권 코스피·코스닥 지수</p>
   </section>
+  <section id="trade">
+    <div class="tr-bar"><span class="tr-pill off" id="tr-engine">연결 전</span><span class="tr-pill mode" id="tr-mode" hidden></span>
+      <span class="sp"></span><span class="note" id="tr-age" style="margin:0"></span><button type="button" id="tr-refresh" aria-label="새로고침">↻</button></div>
+    <div id="tr-body"></div>
+  </section>
 </main>
 
 <script>
@@ -324,7 +372,7 @@ async function load() {
   $("today").textContent = `${now.getUTCFullYear()}년 ${now.getUTCMonth() + 1}월 ${now.getUTCDate()}일 ${"일월화수목금토"[now.getUTCDay()]}요일`;
   $("updated").textContent = latest ? `최근 갱신 ${fmtTs(latest)}` : "데이터 없음";
   renderInd(); renderKR(); renderRankSelectors(); renderUS(); renderEarn(); renderNews(); renderIPO();
-  renderIpoCal(); renderDiv(); renderEarnCal(); renderFunds();
+  renderIpoCal(); renderDiv(); renderEarnCal(); renderFunds(); renderTrade();
   // 지표 탭 맨 위에 한국·미국 마감 코멘트를 그대로 복사해 보여줌
   for (const m of ["kr", "us"]) { $(`ind-${m}-ts`).textContent = $(`${m}-ts`).textContent; $(`ind-${m}-comment`).innerHTML = $(`${m}-comment`).innerHTML; }
 }
@@ -761,7 +809,129 @@ function showTab(id) {
   Object.values(charts).forEach(c => c.resize());
   history.replaceState(null, "", "#" + sub);
   try { localStorage.setItem("tab", sub); } catch (e) {}
+  $("tabs").querySelector("button.on")?.scrollIntoView({ inline: "nearest", block: "nearest" });  // 가려진 탭(자동매매)도 보이게
+  if (typeof trAuto === "function") trAuto();
 }
+
+// ===== 자동매매 탭 =====
+// 데이터는 공개 저장소가 아니라 Cloudflare Worker(비밀번호 필요)에서 읽는다. 주소·비밀번호는 이 기기에만 저장.
+const TR = { snap: null, hist: [], err: "", cur: "krw", timer: null, loading: false };
+const trCfg = () => { try { return { u: localStorage.getItem("tr_url") || "", k: localStorage.getItem("tr_key") || "" }; } catch (e) { return { u: "", k: "" }; } };
+function trSave(u, k) { try { localStorage.setItem("tr_url", u.replace(/\/+$/, "")); localStorage.setItem("tr_key", k); } catch (e) {} }
+(function trFromHash() {  // 링크 #trade?u=...&k=... 로 처음 열면 저장하고 주소창에서 지움
+  const h = location.hash;
+  if (!h.startsWith("#trade?")) return;
+  const q = new URLSearchParams(h.slice(7));
+  if (q.get("u") && q.get("k")) trSave(q.get("u"), q.get("k"));
+  history.replaceState(null, "", "#trade");
+})();
+const trKrw = v => v == null ? "-" : Math.round(v).toLocaleString("ko-KR") + "원";
+const trUsd = v => v == null ? "-" : "$" + Number(v).toLocaleString("en-US", { minimumFractionDigits: 2, maximumFractionDigits: 2 });
+const trMoney = (v, c) => c === "usd" ? trUsd(v) : trKrw(v);
+const trSigned = (v, c) => v == null ? "-" : (v > 0 ? "+" : v < 0 ? "-" : "") + trMoney(Math.abs(v), c);
+const trPct = v => v == null ? "" : (v > 0 ? "+" : "") + v.toFixed(2) + "%";
+const trCls = v => v > 0 ? "up" : v < 0 ? "down" : "";
+
+async function trLoad() {
+  const { u, k } = trCfg();
+  if (!u || !k) { TR.snap = null; renderTrade(); return; }
+  if (TR.loading) return;
+  TR.loading = true;
+  try {
+    const r = await fetch(u + "/api/snap", { headers: { "X-View-Key": k }, cache: "no-store" });
+    if (r.status === 401) throw new Error("비밀번호가 맞지 않아요");
+    if (!r.ok) throw new Error("서버 오류 " + r.status);
+    const d = await r.json();
+    TR.snap = d.snap; TR.hist = d.hist || []; TR.err = "";
+  } catch (e) { TR.err = e.message || "연결 실패"; }
+  TR.loading = false;
+  renderTrade();
+}
+
+function trSetupHtml(msg) {
+  const { u } = trCfg();
+  return `<div class="card tr-setup"><h2>자동매매 연결</h2>
+    <p class="note" style="margin:0 0 12px">텔레그램으로 받은 링크를 누르면 자동으로 연결돼요. 직접 넣으려면:</p>
+    ${msg ? `<p class="down" style="margin:0 0 10px">${esc(msg)}</p>` : ""}
+    <input id="tr-in-u" placeholder="서버 주소 (https://….workers.dev)" value="${esc(u)}" autocomplete="off">
+    <input id="tr-in-k" placeholder="비밀번호" type="password" autocomplete="off">
+    <button type="button" id="tr-in-save">연결</button></div>`;
+}
+
+function renderTrade() {
+  const body = $("tr-body");
+  if (!body) return;
+  const { u, k } = trCfg();
+  const eng = $("tr-engine"), mode = $("tr-mode");
+  if (!u || !k || (TR.err && !TR.snap)) {
+    eng.className = "tr-pill off"; eng.textContent = "연결 전"; mode.hidden = true; $("tr-age").textContent = "";
+    body.innerHTML = trSetupHtml(TR.err);
+    $("tr-in-save").onclick = () => { trSave($("tr-in-u").value.trim(), $("tr-in-k").value.trim()); TR.err = ""; trLoad(); };
+    return;
+  }
+  const s = TR.snap;
+  if (!s) { body.innerHTML = '<div class="card empty">아직 PC에서 올라온 기록이 없어요. 자동매매를 켜면 1분 안에 보여요.</div>'; return; }
+
+  const ageMin = (Date.now() - Date.parse(s.ts)) / 60000;
+  const off = !s.engine.on || ageMin > 3;
+  eng.className = "tr-pill " + (off ? "off" : s.engine.paused ? "pause" : "on");
+  eng.textContent = off ? "⚫ 엔진 OFF" : s.engine.paused ? "⏸ 일시정지" : "엔진 ON";
+  mode.hidden = false; mode.className = "tr-pill mode" + (s.engine.live ? " live" : "");
+  mode.textContent = s.engine.live ? "🔴 실주문" : "🧪 DRY-RUN";
+  $("tr-age").textContent = (TR.err ? "⚠️ " + TR.err + " · " : "") + "PC 기록 " + s.ts.slice(11, 16);
+
+  const a = s.account, al = s.alerts || [];
+  const sess = { pre: "프리마켓", regular: "정규장", after: "애프터마켓" }[s.engine.session] || "장 시간 아님";
+  const heroLine = (c, label) => { const x = a[c]; return `<div class="ln"><span class="cur">${label}</span><span class="big">${trMoney(x.total, c)}</span></div>
+      ${x.change == null ? "" : `<span class="chg ${trCls(x.change)}">${trSigned(x.change, c)} ${trPct(x.change_pct)}</span>`}`; };
+  const dayCard = (c, label) => {
+    const x = a[c], n = (s.trades || []).filter(t => t.market === (c === "krw" ? "kr" : "us")).length;
+    return `<div class="card tr-day"><div class="k">${label}</div><div class="v ${trCls(x.daily_pl)}">${x.daily_pl == null ? "-" : trSigned(x.daily_pl, c)}</div>
+      <div class="s">보유 ${trMoney(x.stock, c)}<br>현금 ${trMoney(x.cash, c)}</div>
+      <div class="tr-bar2"><i style="width:${Math.min(100, (s.orders_today / Math.max(1, s.max_orders)) * 100)}%"></i></div>
+      <div class="s">주문 ${n}건 · 전체 ${s.orders_today}/${s.max_orders}</div></div>`; };
+  const hold = (s.holdings || []).map(h => `<div class="it"><div><div class="nm">${esc(h.name)}<small>${esc(h.symbol)}</small></div>
+      <div class="sub">${h.qty.toLocaleString()}주 · 평균 ${trMoney(h.avg, h.currency)} → ${trMoney(h.price, h.currency)}</div></div>
+      <div class="rt ${trCls(h.pl)}">${trSigned(h.pl, h.currency)}<small>${trPct(h.pl_pct)}</small></div></div>`).join("");
+  const trades = (s.trades || []).slice().reverse().map(t => { const [side, , qty, otype, , px] = t.order.split(" ");
+    const how = otype === "MARKET" ? "시장가" : px ? "지정가 " + Number(px).toLocaleString("ko-KR") : "";
+    const tag = t.mode === "DRY-RUN" ? "🧪 모의" : t.mode === "FAILED" ? "❌ 실패" : "✅ 실주문";
+    return `<div class="it"><div><div class="nm"><span class="tr-tag ${side === "BUY" ? "buy" : "sell"}">${side === "BUY" ? "매수" : "매도"}</span>${esc(t.name || t.symbol)}</div>
+      <div class="sub">${esc(t.time)} · ${esc(t.rule)}</div></div><div class="rt">${esc(qty || "")}<small>${esc(how)} · ${tag}</small></div></div>`; }).join("");
+  const rules = (s.rules || []).map(r => `<div class="it"><div><div class="nm"><span class="tr-tag ${r.side === "BUY" ? "buy" : "sell"}">${r.side === "BUY" ? "매수" : "매도"}</span>${esc(r.name)}</div>
+      <div class="sub">${esc(r.eval)}</div></div></div>`).join("");
+
+  body.innerHTML = `
+    ${al.length ? `<div class="tr-alert"><b>${esc(al[0].time)}</b>${esc(al[0].msg)}</div>` : ""}
+    <div class="card tr-hero"><div class="hd"><span>총자산 · ${esc(s.baseline_time || "-")} 대비</span><span>국내 ${sess}</span></div>
+      ${heroLine("krw", "원화")}${heroLine("usd", "달러")}
+      <div class="ft"><span>현금 ${trKrw(a.krw.cash)} · ${trUsd(a.usd.cash)}</span><span>${s.engine.last_tick ? "마지막 점검 " + esc(s.engine.last_tick) : ""}</span></div></div>
+    <div class="tr-two">${dayCard("krw", "오늘 한국")}${dayCard("usd", "오늘 미국")}</div>
+    <div class="card"><h2>자산 추이 <div class="seg" id="tr-cur"><button data-v="krw" class="${TR.cur === "krw" ? "on" : ""}">원화</button><button data-v="usd" class="${TR.cur === "usd" ? "on" : ""}">달러</button></div></h2>
+      ${TR.hist.length > 1 ? '<div class="chartbox"><canvas id="tr-chart"></canvas></div>' : '<p class="empty">10분마다 한 점씩 쌓여요.</p>'}</div>
+    <div class="card tr-list"><h2>보유 종목 <small>${(s.holdings || []).length}종목</small></h2>${hold || '<p class="empty">보유 종목이 없어요.</p>'}</div>
+    <div class="card tr-list"><h2>오늘 체결·신호 <small>${(s.trades || []).length}건</small></h2>${trades || '<p class="empty">오늘은 아직 없어요.</p>'}</div>
+    <div class="card tr-list"><h2>규칙 <small>${s.engine.interval}초마다 점검</small></h2>${rules || '<p class="empty">켜진 규칙이 없어요.</p>'}</div>
+    ${al.length > 1 ? `<div class="card tr-list"><h2>최근 경고</h2>${al.map(x => `<div class="it"><div class="sub">${esc(x.time)} · ${esc(x.msg)}</div></div>`).join("")}</div>` : ""}
+    <p class="tr-foot">일시정지·재개·종료는 텔레그램 봇에서 할 수 있어요 · <button type="button" id="tr-logout">이 기기 연결 해제</button></p>`;
+
+  $("tr-cur").querySelectorAll("button").forEach(b => b.onclick = () => { TR.cur = b.dataset.v; renderTrade(); });
+  $("tr-logout").onclick = () => { if (!confirm("이 기기에서 자동매매 연결을 해제할까요?")) return;
+    try { localStorage.removeItem("tr_url"); localStorage.removeItem("tr_key"); } catch (e) {} TR.snap = null; renderTrade(); };
+  if (TR.hist.length > 1) {
+    const h = TR.hist.filter(x => x[TR.cur] != null);
+    const kst = x => new Date(Date.parse(x.ts) + 9 * 36e5), hm = d => `${String(d.getUTCHours()).padStart(2, "0")}:${String(d.getUTCMinutes()).padStart(2, "0")}`;
+    const oneDay = h.length && kst(h[0]).getUTCDate() === kst(h.at(-1)).getUTCDate() && Date.parse(h.at(-1).ts) - Date.parse(h[0].ts) < 864e5;
+    lineChart("tr-chart", h.map(x => { const d = kst(x); return oneDay ? hm(d) : `${d.getUTCMonth() + 1}/${d.getUTCDate()} ${hm(d)}`; }),
+      [{ data: h.map(x => x[TR.cur]), borderColor: css("--accent"), tension: .25, pointRadius: h.length < 40 ? 2 : 0, fill: false }]);
+  }
+}
+$("tr-refresh").onclick = () => trLoad();
+function trAuto() {  // 자동매매 탭이 보일 때만 30초마다 갱신
+  clearInterval(TR.timer);
+  if ($("trade").classList.contains("on") && !document.hidden) { trLoad(); TR.timer = setInterval(trLoad, 30000); }
+}
+document.addEventListener("visibilitychange", trAuto);
 $("tabs").querySelectorAll("button").forEach(b => b.onclick = () => showTab(b.dataset.t));
 let startTab = location.hash.slice(1);
 try { startTab ||= localStorage.getItem("tab"); } catch (e) {}
