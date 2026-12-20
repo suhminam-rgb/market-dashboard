@@ -812,7 +812,7 @@ function ntPrices(sym) {
   const P = D.notes_prices?.at(-1)?.data || {}, ts = ntTickers(sym).filter(t => P[t]);
   if (!ts.length) return "";
   return `<div class="nt-px">${ts.map(t => { const p = P[t], y = NT_ALIAS[t] || t.replace(".", "-");
-    return `<a href="https://finance.yahoo.com/quote/${encodeURIComponent(y)}" target="_blank" rel="noopener" title="Yahoo Finance에서 보기">${ts.length > 1 ? `<small>${esc(t)}</small>` : ""}<b>$${num(p.price, 2)}</b><span class="${cls(p.chg)}">${pct(p.chg)}</span></a>`; }).join("")}</div>`;
+    return `<a href="https://finance.yahoo.com/quote/${encodeURIComponent(y)}" target="_blank" rel="noopener" title="Yahoo Finance에서 보기">${ts.length > 1 ? `<small>${esc(t)}</small>` : ""}<b>$${num(p.price, 2)}</b><span class="${cls(p.chg)}">${pct(p.chg)}</span>${p.ext ? `<small>· ${p.ext[0]}</small><b>$${num(p.ext[1], 2)}</b><span class="${cls(p.ext[2])}">${pct(p.ext[2])}</span>` : ""}</a>`; }).join("")}</div>`;
 }
 const NT_THEMES = ["보안·SW", "반도체·AI인프라", "빅테크·AI", "지수·자산배분", "헬스케어", "소비·미디어·여행", "코인·테마"];
 const NT_DESC = { buy: "매수·분할매수 의견", sell: "매도·비중축소 의견", watch: "관심·주목 (매수 권유까지는 아님)", caution: "관망·주의", neg: "부정·비추천" };
