@@ -101,9 +101,6 @@ select { font: inherit; padding: 6px 8px; border-radius: 10px; border: 1px solid
 .chips { display: flex; flex-wrap: wrap; gap: 6px; }
 .chip { background: var(--chip); border: 1px solid var(--line); border-radius: 999px; padding: 4px 10px; font-size: 13px; cursor: pointer; border: 0; color: inherit; font: inherit; }
 .chip b { margin-left: 4px; }
-.news a { color: inherit; text-decoration: none; font-weight: 500; } .news a:hover { color: var(--accent); }
-.news li { margin-bottom: 10px; } .news p { margin: 2px 0 0; color: var(--muted); font-size: 13px; }
-.news ol { padding-left: 20px; margin: 0; }
 .empty { color: var(--muted); padding: 8px 0; }
 .two { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); gap: 16px; }
 @media (max-width: 720px) { .two { grid-template-columns: minmax(0, 1fr); } }
@@ -236,13 +233,12 @@ select { font: inherit; padding: 6px 8px; border-radius: 10px; border: 1px solid
   <nav id="tabs">
     <button data-t="trade">자동매매</button>
     <button data-t="ind" class="on">지표</button>
-    <button data-t="kr">한국장</button>
-    <button data-t="funds">자금추이</button>
+    <button data-t="note">투자노트</button>
     <button data-t="us">미국장</button>
     <button data-t="div">배당</button>
     <button data-t="earnings">실적</button>
-    <button data-t="news">뉴스</button>
-    <button data-t="note">투자노트</button>
+    <button data-t="kr">한국장</button>
+    <button data-t="funds">자금추이</button>
   </nav>
   <nav id="subtabs" class="sub"></nav>
 </div></header>
@@ -297,12 +293,6 @@ select { font: inherit; padding: 6px 8px; border-radius: 10px; border: 1px solid
     <div class="card"><h2><span id="earn-title">실적발표</span><small>시총 100억달러 이상 · 시간은 한국시간 기준</small></h2><div id="earn-day"></div></div>
     <div class="card"><h2>실적발표 캘린더 <small id="earn-ts"></small></h2><div class="scroll"><div id="earn-cal"></div></div></div>
     <p class="src">출처: Yahoo Finance 실적발표 일정 (시가총액 포함)</p>
-  </section>
-
-  <section id="news">
-    <div class="row"><select id="news-snap"></select></div>
-    <div id="news-body"></div>
-    <p class="src">출처: 네이버 증권 뉴스 — 실시간 속보·주요 뉴스·많이 본 뉴스</p>
   </section>
 
   <section id="kr-ipo">
@@ -360,7 +350,7 @@ select { font: inherit; padding: 6px 8px; border-radius: 10px; border: 1px solid
 
 <script>
 const KINDS = ["briefing", "market_cap", "trading_value", "popular", "week52", "nxt_movers", "ipo",
-  "us_market", "earnings", "kr_market", "news_FLASHNEWS", "news_MAINNEWS", "news_RANKNEWS", "dividends", "funds", "earnings_cal", "notes"];
+  "us_market", "earnings", "kr_market", "dividends", "funds", "earnings_cal", "notes"];
 const SUBTABS = { kr: [["kr-close", "마감 코멘트"], ["kr-rank", "순위"], ["kr-ipo", "공모주"]], us: [["us-close", "마감 코멘트"], ["us-earn", "실적"]] };
 // 코인은 이름이 키라서 아래 그룹에 없는 나머지를 코인으로 본다
 const IND_GROUPS = [["🇰🇷 한국", ["kospi", "kosdaq"]], ["🇺🇸 미국", ["dow", "nasdaq", "sp500", "sox"]],
@@ -378,7 +368,6 @@ const RANKS = [
   ["nxt_movers", "NXT 급등", d => d.up, "trade_amount", "거래대금"],
   ["nxt_movers", "NXT 급락", d => d.down, "trade_amount", "거래대금"],
 ];
-const NEWS = [["news_FLASHNEWS", "🚨 실시간 속보"], ["news_MAINNEWS", "📰 주요 뉴스"], ["news_RANKNEWS", "🔥 많이 본 뉴스"]];
 
 let D = {}, indKey = "kospi", rankStock = null, rankIdx = 0;
 const charts = {};
@@ -401,7 +390,7 @@ async function load() {
   const now = new Date(Date.now() + 9 * 36e5);  // KST
   $("today").textContent = `${now.getUTCFullYear()}년 ${now.getUTCMonth() + 1}월 ${now.getUTCDate()}일 ${"일월화수목금토"[now.getUTCDay()]}요일`;
   $("updated").textContent = latest ? `최근 갱신 ${fmtTs(latest)}` : "데이터 없음";
-  renderInd(); renderKR(); renderRankSelectors(); renderUS(); renderEarn(); renderNews(); renderIPO();
+  renderInd(); renderKR(); renderRankSelectors(); renderUS(); renderEarn(); renderIPO();
   renderIpoCal(); renderDiv(); renderEarnCal(); renderFunds(); renderTrade(); renderNote();
   // 지표 탭 맨 위에 한국·미국 마감 코멘트를 그대로 복사해 보여줌
   for (const m of ["kr", "us"]) { $(`ind-${m}-ts`).textContent = $(`${m}-ts`).textContent; $(`ind-${m}-comment`).innerHTML = $(`${m}-comment`).innerHTML; }
@@ -588,23 +577,6 @@ function renderEarn() {
   $("earn-cal").querySelectorAll("button.day").forEach(b => b.onclick = () => { earnDay = b.dataset.d; renderEarn(); });
 }
 
-function renderNews() {
-  // 뉴스는 카테고리별로 발송 시각이 달라 날짜 단위로 묶어 보여준다
-  const dates = [...new Set(NEWS.flatMap(([k]) => D[k].map(s => s.ts.slice(0, 10))))].sort().reverse();
-  const sel = $("news-snap"), prev = sel.value;
-  sel.innerHTML = dates.map(d => `<option>${d}</option>`).join("");
-  if (dates.includes(prev)) sel.value = prev;
-  sel.onchange = renderNews;
-  const day = sel.value;
-  $("news-body").innerHTML = NEWS.map(([k, title]) => {
-    const snaps = D[k].filter(s => s.ts.slice(0, 10) === day).reverse();
-    const body = snaps.length ? snaps.map(s => `<div class="empty">${fmtTs(s.ts)}</div><ol>${s.data.map(a =>
-      `<li><a href="${esc(a.link)}" target="_blank" rel="noopener">${esc(a.title)}</a>${a.summary ? `<p>${esc(a.summary)}</p>` : ""}</li>`).join("")}</ol>`).join("")
-      : '<div class="empty">이 날짜에는 없어요.</div>';
-    return `<div class="card news"><h2>${title}</h2>${body}</div>`;
-  }).join("");
-}
-
 function band(x) {
   if (x.fixPubPrice) return num(+x.fixPubPrice, 0) + "원";
   if (!x.hopePubStart || !x.hopePubEnd) return "미정";
@@ -624,7 +596,7 @@ function renderIPO() {
       esc(x.compUpjong || "미정"), esc(x.orgNm)]);
 }
 
-// 탭 id: 상위 탭(ind, news) 또는 하위 탭(kr-rank 등). 상위 탭만 고르면 마지막으로 본 하위 탭으로 간다
+// 탭 id: 상위 탭(ind, note) 또는 하위 탭(kr-rank 등). 상위 탭만 고르면 마지막으로 본 하위 탭으로 간다
 // ===== 라이트/다크 모드 =====
 function applyTheme(t) {
   document.documentElement.dataset.theme = t;
