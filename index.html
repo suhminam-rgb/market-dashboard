@@ -223,6 +223,7 @@ select { font: inherit; padding: 6px 8px; border-radius: 10px; border: 1px solid
 .nt-hist li { display: flex; gap: 8px; padding: 2px 0; } .nt-hist b { color: var(--sc2); white-space: nowrap; font-weight: 600; }
 .nt-tl { list-style: none; margin: 0; padding: 0; } .nt-tl li { display: flex; gap: 10px; padding: 7px 0; border-bottom: 1px solid var(--line); font-size: 0.9rem; }
 .nt-tl li:last-child { border-bottom: 0; } .nt-tl time { color: var(--muted); white-space: nowrap; font-variant-numeric: tabular-nums; }
+.nt-tt { display: inline-block; font-size: 0.7rem; padding: 1px 7px; border-radius: 6px; background: var(--chip); color: var(--muted); border: 1px solid var(--line); margin-right: 6px; }
 .nt-th { grid-column: 1 / -1; display: flex; align-items: center; gap: 8px; color: var(--muted); font-size: 0.76rem; margin: 6px 0 -2px; }
 .nt-th::after { content: ""; flex: 1; border-top: 1px dashed var(--line); } .nt-th:first-child { margin-top: 0; }
 .nt-sec ul { margin: 0; padding-left: 18px; } .nt-sec li { margin: 5px 0; font-size: 0.88rem; color: var(--cmt); }
@@ -845,14 +846,13 @@ function renderNote() {
       `<li style="--sc2:${(NT_ST[h.stance] || [, "var(--muted)"])[1]}"><b>${mdK(h.date)} ${(NT_ST[h.stance] || [""])[0].split(" ")[0]}</b><span>${esc(h.text)}</span></li>`).join("")}</ul>` : "";
     return `<button type="button" class="nt-card${on ? " on" : ""}" data-s="${esc(s.sym)}" style="--sc:${col}">
       <div class="hd"><span><span class="sy">${esc(s.sym)}</span><span class="nm">${esc(s.name)}</span></span><span class="tg">${lab}</span></div>
-      <p>${esc(s.note)}</p><div class="dt">마지막 언급 ${mdK(s.date)}${s.history?.length > 1 ? ` · 이력 ${s.history.length}건 (누르면 보기)` : ""}</div>${hist}</button>`;
+      <p>${esc(s.note)}</p><div class="dt">${s.theme ? `<span class="nt-tt">${esc(s.theme)}</span>` : ""}마지막 언급 ${mdK(s.date)}${s.history?.length > 1 ? ` · 이력 ${s.history.length}건 ▾` : ""}</div>${hist}</button>`;
   };
   $("nt-stocks").innerHTML = Object.keys(NT_ST).map(k => {
     const list = d.stocks.filter(s => s.stance === k);
     const ti = t => { const i = NT_THEMES.indexOf(t); return i < 0 ? 99 : i; };
     const sorted = list.map((s, i) => [s, i]).sort((a, b) => ti(a[0].theme) - ti(b[0].theme) || a[1] - b[1]).map(x => x[0]);
-    let prev = null;
-    const cells = sorted.map(s => { const th = s.theme || "기타", head = th !== prev ? `<div class="nt-th">${esc(th)}</div>` : ""; prev = th; return head + card(s); });
+    const cells = sorted.map(s => { return card(s); });
     const body = list.length ? `<div class="nt-grid">${cells.join("")}</div>`
       : `<div class="empty">${k === "sell" ? "특정 종목을 팔라는 의견은 없었어요." : "해당 종목이 없어요."}</div>`;
     return `<div class="card" style="--sc:${NT_ST[k][1]}"><h2><span>${NT_ST[k][0]} <small>${list.length}개</small></span><small>${NT_DESC[k]}</small></h2>${body}</div>`;
