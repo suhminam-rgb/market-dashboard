@@ -221,6 +221,10 @@ select { font: inherit; padding: 6px 8px; border-radius: 10px; border: 1px solid
 .nt-tl { list-style: none; margin: 0; padding: 0; } .nt-tl li { display: flex; gap: 10px; padding: 7px 0; border-bottom: 1px solid var(--line); font-size: 0.9rem; }
 .nt-tl li:last-child { border-bottom: 0; } .nt-tl time { color: var(--muted); white-space: nowrap; font-variant-numeric: tabular-nums; }
 .nt-tt { display: inline-block; font-size: 0.7rem; padding: 1px 7px; border-radius: 6px; background: var(--chip); color: var(--muted); border: 1px solid var(--line); margin-right: 6px; }
+.nt-px { display: flex; flex-wrap: wrap; gap: 6px; margin-top: 8px; }
+.nt-px a { display: inline-flex; gap: 6px; align-items: baseline; font-size: 0.8rem; padding: 3px 9px; border-radius: 8px; background: var(--card);
+  border: 1px solid var(--line); color: var(--text); text-decoration: none; font-variant-numeric: tabular-nums; }
+.nt-px a:hover { border-color: var(--accent); } .nt-px a b { font-weight: 600; } .nt-px a small { color: var(--muted); }
 .nt-th { grid-column: 1 / -1; display: flex; align-items: center; gap: 8px; color: var(--muted); font-size: 0.76rem; margin: 6px 0 -2px; }
 .nt-th::after { content: ""; flex: 1; border-top: 1px dashed var(--line); } .nt-th:first-child { margin-top: 0; }
 .nt-sec ul { margin: 0; padding-left: 18px; } .nt-sec li { margin: 5px 0; font-size: 0.88rem; color: var(--cmt); }
@@ -350,7 +354,7 @@ select { font: inherit; padding: 6px 8px; border-radius: 10px; border: 1px solid
 
 <script>
 const KINDS = ["briefing", "market_cap", "trading_value", "popular", "week52", "nxt_movers", "ipo",
-  "us_market", "earnings", "kr_market", "dividends", "funds", "earnings_cal", "notes"];
+  "us_market", "earnings", "kr_market", "dividends", "funds", "earnings_cal", "notes", "notes_prices"];
 const SUBTABS = { kr: [["kr-close", "마감 코멘트"], ["kr-rank", "순위"], ["kr-ipo", "공모주"]], us: [["us-close", "마감 코멘트"], ["us-earn", "실적"]] };
 // 코인은 이름이 키라서 아래 그룹에 없는 나머지를 코인으로 본다
 const IND_GROUPS = [["🇰🇷 한국", ["kospi", "kosdaq"]], ["🇺🇸 미국", ["dow", "nasdaq", "sp500", "sox"]],
@@ -802,6 +806,14 @@ function renderFunds() {
 // ===== 투자노트 =====
 const NT = { open: null };
 const NT_ST = { buy: ["🟢 매수", "var(--ok)"], sell: ["⛔ 매도", "#c084fc"], watch: ["🔵 관심", "var(--down)"], caution: ["🟡 주의", "#f2b544"], neg: ["🔴 부정", "var(--up)"] };
+const NT_ALIAS = { GOLD: "GC=F", BTC: "BTC-USD" };
+const ntTickers = sym => sym.replace(" 외", "").split("·").map(x => x.trim()).filter(x => /^[A-Z][A-Z0-9.\-]{0,9}$/.test(x));
+function ntPrices(sym) {
+  const P = D.notes_prices?.at(-1)?.data || {}, ts = ntTickers(sym).filter(t => P[t]);
+  if (!ts.length) return "";
+  return `<div class="nt-px">${ts.map(t => { const p = P[t], y = NT_ALIAS[t] || t.replace(".", "-");
+    return `<a href="https://finance.yahoo.com/quote/${encodeURIComponent(y)}" target="_blank" rel="noopener" title="Yahoo Finance에서 보기">${ts.length > 1 ? `<small>${esc(t)}</small>` : ""}<b>$${num(p.price, 2)}</b><span class="${cls(p.chg)}">${pct(p.chg)}</span></a>`; }).join("")}</div>`;
+}
 const NT_THEMES = ["보안·SW", "반도체·AI인프라", "빅테크·AI", "지수·자산배분", "헬스케어", "소비·미디어·여행", "코인·테마"];
 const NT_DESC = { buy: "매수·분할매수 의견", sell: "매도·비중축소 의견", watch: "관심·주목 (매수 권유까지는 아님)", caution: "관망·주의", neg: "부정·비추천" };
 const NT_MOOD = { pos: "🟢", warn: "🟡", neg: "🔴" };
@@ -810,15 +822,16 @@ function renderNote() {
   const last = D.notes?.at(-1);
   if (!last) { $("nt-stocks").innerHTML = '<div class="empty">아직 정리된 노트가 없어요.</div>'; return; }
   const d = last.data;
-  $("nt-ts").textContent = `${mdK(d.period[0])} ~ ${mdK(d.period[1])} 정리 · 갱신 ${fmtTs(last.ts)}`;
+  const pts = D.notes_prices?.at(-1)?.ts;
+  $("nt-ts").textContent = `${mdK(d.period[0])} ~ ${mdK(d.period[1])} 정리 · 갱신 ${fmtTs(last.ts)}${pts ? ` · 주가 ${fmtTs(pts)} 기준` : ""}`;
   $("nt-concl").innerHTML = d.conclusion.map(c => `<li><span class="nt-mood">${NT_MOOD[c.mood] || "•"}</span>${esc(c.text)}</li>`).join("");
   const card = s => {
     const [lab, col] = NT_ST[s.stance] || ["", "var(--muted)"], on = NT.open === s.sym;
     const hist = on && s.history?.length ? `<ul class="nt-hist">${s.history.map(h =>
       `<li style="--sc2:${(NT_ST[h.stance] || [, "var(--muted)"])[1]}"><b>${mdK(h.date)} ${(NT_ST[h.stance] || [""])[0].split(" ")[0]}</b><span>${esc(h.text)}</span></li>`).join("")}</ul>` : "";
-    return `<button type="button" class="nt-card${on ? " on" : ""}" data-s="${esc(s.sym)}" style="--sc:${col}">
+    return `<div role="button" tabindex="0" class="nt-card${on ? " on" : ""}" data-s="${esc(s.sym)}" style="--sc:${col}">
       <div class="hd"><span><span class="sy">${esc(s.sym)}</span><span class="nm">${esc(s.name)}</span></span><span class="tg">${lab}</span></div>
-      <p>${esc(s.note)}</p><div class="dt">${s.theme ? `<span class="nt-tt">${esc(s.theme)}</span>` : ""}마지막 언급 ${mdK(s.date)}${s.history?.length > 1 ? ` · 이력 ${s.history.length}건 ▾` : ""}</div>${hist}</button>`;
+      <p>${esc(s.note)}</p>${ntPrices(s.sym)}<div class="dt">${s.theme ? `<span class="nt-tt">${esc(s.theme)}</span>` : ""}마지막 언급 ${mdK(s.date)}${s.history?.length > 1 ? ` · 이력 ${s.history.length}건 ▾` : ""}</div>${hist}</div>`;
   };
   $("nt-stocks").innerHTML = Object.keys(NT_ST).map(k => {
     const list = d.stocks.filter(s => s.stance === k);
@@ -829,7 +842,10 @@ function renderNote() {
       : `<div class="empty">${k === "sell" ? "특정 종목을 팔라는 의견은 없었어요." : "해당 종목이 없어요."}</div>`;
     return `<div class="card" style="--sc:${NT_ST[k][1]}"><h2><span>${NT_ST[k][0]} <small>${list.length}개</small></span><small>${NT_DESC[k]}</small></h2>${body}</div>`;
   }).join("");
-  $("nt-stocks").querySelectorAll(".nt-card").forEach(b => b.onclick = () => { NT.open = NT.open === b.dataset.s ? null : b.dataset.s; renderNote(); });
+  $("nt-stocks").querySelectorAll(".nt-card").forEach(b => {
+    const tog = e => { if (e.target.closest("a")) return; NT.open = NT.open === b.dataset.s ? null : b.dataset.s; renderNote(); };
+    b.onclick = tog; b.onkeydown = e => { if (e.key === "Enter" || e.key === " ") { e.preventDefault(); tog(e); } };
+  });
   $("nt-tl").innerHTML = d.timeline.map(t => `<li><time>${mdK(t.date)}</time><span>${NT_MOOD[t.mood] || ""} ${esc(t.text)}</span></li>`).join("");
   $("nt-notes").innerHTML = d.notes.map(n => `<div class="card nt-sec"><h2>${esc(n.title)}</h2><ul>${n.items.map(i => `<li>${esc(i)}</li>`).join("")}</ul></div>`).join("");
 }
