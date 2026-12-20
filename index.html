@@ -205,6 +205,25 @@ select { font: inherit; padding: 6px 8px; border-radius: 10px; border: 1px solid
 .tr-setup input { width: 100%; padding: 10px 12px; border-radius: 10px; border: 1px solid var(--line); background: var(--card2); color: var(--text); font: inherit; margin-bottom: 8px; }
 .tr-setup button { padding: 10px 16px; border-radius: 10px; border: 0; background: var(--tabon); color: #fff; font: inherit; cursor: pointer; }
 .tr-foot { color: var(--muted); font-size: 0.78rem; text-align: center; margin-top: 6px; }
+/* ===== 투자노트 탭 ===== */
+.nt-hero { background: var(--hero); }
+.nt-hero ul { margin: 0; padding: 0; list-style: none; } .nt-hero li { padding: 6px 0; font-size: 0.95rem; }
+.nt-mood { display: inline-block; width: 1.6em; }
+.nt-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(230px, 1fr)); gap: 10px; }
+.nt-card { border: 1px solid var(--line); border-left: 4px solid var(--sc); border-radius: 14px; padding: 12px 14px; background: var(--card2);
+  cursor: pointer; text-align: left; font: inherit; color: inherit; }
+.nt-card:hover { border-color: var(--accent); border-left-color: var(--sc); }
+.nt-card.on { outline: 2px solid var(--accent); outline-offset: -1px; }
+.nt-card .hd { display: flex; justify-content: space-between; align-items: baseline; gap: 6px; }
+.nt-card .sy { font-weight: 700; } .nt-card .nm { color: var(--muted); font-size: 0.78rem; margin-left: 6px; }
+.nt-card .tg { font-size: 0.72rem; padding: 2px 8px; border-radius: 999px; color: var(--sc); background: color-mix(in srgb, var(--sc) 14%, transparent); white-space: nowrap; }
+.nt-card p { margin: 6px 0 0; font-size: 0.84rem; color: var(--cmt); line-height: 1.55; }
+.nt-card .dt { color: var(--muted); font-size: 0.72rem; margin-top: 6px; }
+.nt-hist { margin: 10px 0 0; padding: 10px 0 0; border-top: 1px dashed var(--line); list-style: none; font-size: 0.82rem; }
+.nt-hist li { display: flex; gap: 8px; padding: 2px 0; } .nt-hist b { color: var(--sc2); white-space: nowrap; font-weight: 600; }
+.nt-tl { list-style: none; margin: 0; padding: 0; } .nt-tl li { display: flex; gap: 10px; padding: 7px 0; border-bottom: 1px solid var(--line); font-size: 0.9rem; }
+.nt-tl li:last-child { border-bottom: 0; } .nt-tl time { color: var(--muted); white-space: nowrap; font-variant-numeric: tabular-nums; }
+.nt-sec ul { margin: 0; padding-left: 18px; } .nt-sec li { margin: 5px 0; font-size: 0.88rem; color: var(--cmt); }
 .tr-foot button { background: none; border: 0; color: var(--muted); text-decoration: underline; cursor: pointer; font: inherit; }
 </style>
 </head>
@@ -220,6 +239,7 @@ select { font: inherit; padding: 6px 8px; border-radius: 10px; border: 1px solid
     <button data-t="div">배당</button>
     <button data-t="earnings">실적</button>
     <button data-t="news">뉴스</button>
+    <button data-t="note">투자노트</button>
   </nav>
   <nav id="subtabs" class="sub"></nav>
 </div></header>
@@ -273,7 +293,7 @@ select { font: inherit; padding: 6px 8px; border-radius: 10px; border: 1px solid
   <section id="us-earn">
     <div class="card"><h2><span id="earn-title">실적발표</span><small>시총 100억달러 이상 · 시간은 한국시간 기준</small></h2><div id="earn-day"></div></div>
     <div class="card"><h2>실적발표 캘린더 <small id="earn-ts"></small></h2><div class="scroll"><div id="earn-cal"></div></div></div>
-    <p class="src">출처: Nasdaq 실적발표 캘린더 (시가총액 포함) · Yahoo Finance 확정 발표일 보정</p>
+    <p class="src">출처: Yahoo Finance 실적발표 일정 (시가총액 포함)</p>
   </section>
 
   <section id="news">
@@ -297,7 +317,7 @@ select { font: inherit; padding: 6px 8px; border-radius: 10px; border: 1px solid
       <p class="note" id="div-note"></p>
       <div class="calwrap"><div id="divcal"></div></div></div>
     <div class="card detail" id="div-detail"></div>
-    <p class="src">출처: Nasdaq 배당 캘린더(배당락일·기준일·지급일·배당금) · 시가총액·가격: Nasdaq 종목 스크리너/시세 · 배당률 = 연 배당 ÷ 현재가</p>
+    <p class="src">출처: Yahoo Finance(배당락일·지급일·배당금·시가총액·가격) · 12/17 이전 항목은 Nasdaq 배당 캘린더 · 배당률 = 연 배당 ÷ 현재가</p>
   </section>
 
   <section id="earnings">
@@ -306,7 +326,7 @@ select { font: inherit; padding: 6px 8px; border-radius: 10px; border: 1px solid
       <p class="note" id="ecal-note"></p>
       <div class="calwrap"><div id="ecal"></div></div></div>
     <div class="card detail" id="ecal-detail"></div>
-    <p class="src">출처: Nasdaq 실적 캘린더(발표일·컨센서스 EPS·실제 EPS·서프라이즈) · 예정일 확정 여부: Yahoo Finance · 시가총액: Nasdaq</p>
+    <p class="src">출처: Yahoo Finance(발표일·확정 여부·컨센서스 EPS·실제 EPS·서프라이즈·시가총액)</p>
   </section>
 
   <section id="funds">
@@ -321,6 +341,15 @@ select { font: inherit; padding: 6px 8px; border-radius: 10px; border: 1px solid
     <p class="note" id="funds-ts" style="margin-top:4px"></p>
     <p class="src">출처: 고객예탁금·신용잔고·주식형 펀드: 네이버 증권 증시자금동향(금융투자협회 공시) · 거래대금: 네이버 증권 코스피·코스닥 지수</p>
   </section>
+  <section id="note">
+    <div class="card nt-hero"><h2>📝 현재 결론 <small id="nt-ts"></small></h2><ul id="nt-concl"></ul></div>
+    <div class="card"><div class="calhead"><h2 style="margin:0">종목별 의견 <small>카드를 누르면 의견 변화</small></h2>
+      <div class="seg" id="nt-filter"><button data-v="all" class="on">전체</button><button data-v="buy">🟢 매수</button><button data-v="watch">🔵 관심</button><button data-v="caution">🟡 주의</button><button data-v="neg">🔴 부정</button></div></div>
+      <div class="nt-grid" id="nt-stocks"></div></div>
+    <div class="card"><h2>📈 시장 판단 변화</h2><ul class="nt-tl" id="nt-tl"></ul></div>
+    <div class="two" id="nt-notes"></div>
+    <p class="src">개인 참고용 정리 · 투자 권유가 아닙니다</p>
+  </section>
   <section id="trade">
     <div class="tr-bar"><span class="tr-pill off" id="tr-engine">연결 전</span><span class="tr-pill mode" id="tr-mode" hidden></span>
       <span class="sp"></span><span class="note" id="tr-age" style="margin:0"></span><button type="button" id="tr-refresh" aria-label="새로고침">↻</button></div>
@@ -330,7 +359,7 @@ select { font: inherit; padding: 6px 8px; border-radius: 10px; border: 1px solid
 
 <script>
 const KINDS = ["briefing", "market_cap", "trading_value", "popular", "week52", "nxt_movers", "ipo",
-  "us_market", "earnings", "kr_market", "news_FLASHNEWS", "news_MAINNEWS", "news_RANKNEWS", "dividends", "funds", "earnings_cal"];
+  "us_market", "earnings", "kr_market", "news_FLASHNEWS", "news_MAINNEWS", "news_RANKNEWS", "dividends", "funds", "earnings_cal", "notes"];
 const SUBTABS = { kr: [["kr-close", "마감 코멘트"], ["kr-rank", "순위"], ["kr-ipo", "공모주"]], us: [["us-close", "마감 코멘트"], ["us-earn", "실적"]] };
 // 코인은 이름이 키라서 아래 그룹에 없는 나머지를 코인으로 본다
 const IND_GROUPS = [["🇰🇷 한국", ["kospi", "kosdaq"]], ["🇺🇸 미국", ["dow", "nasdaq", "sp500", "sox"]],
@@ -372,7 +401,7 @@ async function load() {
   $("today").textContent = `${now.getUTCFullYear()}년 ${now.getUTCMonth() + 1}월 ${now.getUTCDate()}일 ${"일월화수목금토"[now.getUTCDay()]}요일`;
   $("updated").textContent = latest ? `최근 갱신 ${fmtTs(latest)}` : "데이터 없음";
   renderInd(); renderKR(); renderRankSelectors(); renderUS(); renderEarn(); renderNews(); renderIPO();
-  renderIpoCal(); renderDiv(); renderEarnCal(); renderFunds(); renderTrade();
+  renderIpoCal(); renderDiv(); renderEarnCal(); renderFunds(); renderTrade(); renderNote();
   // 지표 탭 맨 위에 한국·미국 마감 코멘트를 그대로 복사해 보여줌
   for (const m of ["kr", "us"]) { $(`ind-${m}-ts`).textContent = $(`${m}-ts`).textContent; $(`ind-${m}-comment`).innerHTML = $(`${m}-comment`).innerHTML; }
 }
@@ -795,6 +824,37 @@ function renderFunds() {
   lineChart("funds-tv", tv.map(s => lbl(s.data.date)), [
     { label: "코스피", data: tv.map(s => s.data.indices["코스피"]?.value ?? null), borderColor: "#6cb6ff", ...small, pointRadius: tv.length < 30 ? 3 : 0 },
     { label: "코스닥", data: tv.map(s => s.data.indices["코스닥"]?.value ?? null), borderColor: "#ffa94d", ...small, pointRadius: tv.length < 30 ? 3 : 0 }]);
+}
+
+// ===== 투자노트 =====
+const NT = { f: "all", open: null };
+const NT_ST = { buy: ["🟢 매수", "var(--ok)"], watch: ["🔵 관심", "var(--down)"], caution: ["🟡 주의", "#f2b544"], neg: ["🔴 부정", "var(--up)"] };
+const NT_MOOD = { pos: "🟢", warn: "🟡", neg: "🔴" };
+const mdK = d => d ? `${+d.slice(5, 7)}/${+d.slice(8, 10)}` : "";
+function renderNote() {
+  const last = D.notes?.at(-1);
+  if (!last) { $("nt-stocks").innerHTML = '<div class="empty">아직 정리된 노트가 없어요.</div>'; return; }
+  const d = last.data;
+  $("nt-ts").textContent = `${mdK(d.period[0])} ~ ${mdK(d.period[1])} 정리 · 갱신 ${fmtTs(last.ts)}`;
+  $("nt-concl").innerHTML = d.conclusion.map(c => `<li><span class="nt-mood">${NT_MOOD[c.mood] || "•"}</span>${esc(c.text)}</li>`).join("");
+  document.querySelectorAll("#nt-filter button").forEach(b => {
+    const n = b.dataset.v === "all" ? d.stocks.length : d.stocks.filter(s => s.stance === b.dataset.v).length;
+    b.textContent = b.textContent.replace(/ \d+$/, "") + " " + n;
+    b.classList.toggle("on", b.dataset.v === NT.f);
+    b.onclick = () => { NT.f = b.dataset.v; renderNote(); };
+  });
+  const list = d.stocks.filter(s => NT.f === "all" || s.stance === NT.f);
+  $("nt-stocks").innerHTML = list.map(s => {
+    const [lab, col] = NT_ST[s.stance] || ["", "var(--muted)"], on = NT.open === s.sym;
+    const hist = on && s.history?.length ? `<ul class="nt-hist">${s.history.map(h =>
+      `<li style="--sc2:${(NT_ST[h.stance] || [, "var(--muted)"])[1]}"><b>${mdK(h.date)} ${(NT_ST[h.stance] || [""])[0].split(" ")[0]}</b><span>${esc(h.text)}</span></li>`).join("")}</ul>` : "";
+    return `<button type="button" class="nt-card${on ? " on" : ""}" data-s="${esc(s.sym)}" style="--sc:${col}">
+      <div class="hd"><span><span class="sy">${esc(s.sym)}</span><span class="nm">${esc(s.name)}</span></span><span class="tg">${lab}</span></div>
+      <p>${esc(s.note)}</p><div class="dt">마지막 언급 ${mdK(s.date)}${s.history?.length > 1 ? ` · 이력 ${s.history.length}건` : ""}</div>${hist}</button>`;
+  }).join("") || '<div class="empty">해당 의견의 종목이 없어요.</div>';
+  $("nt-stocks").querySelectorAll(".nt-card").forEach(b => b.onclick = () => { NT.open = NT.open === b.dataset.s ? null : b.dataset.s; renderNote(); });
+  $("nt-tl").innerHTML = d.timeline.map(t => `<li><time>${mdK(t.date)}</time><span>${NT_MOOD[t.mood] || ""} ${esc(t.text)}</span></li>`).join("");
+  $("nt-notes").innerHTML = d.notes.map(n => `<div class="card nt-sec"><h2>${esc(n.title)}</h2><ul>${n.items.map(i => `<li>${esc(i)}</li>`).join("")}</ul></div>`).join("");
 }
 
 const lastSub = { kr: "kr-close", us: "us-close" };
