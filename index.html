@@ -223,6 +223,8 @@ select { font: inherit; padding: 6px 8px; border-radius: 10px; border: 1px solid
 .nt-hist li { display: flex; gap: 8px; padding: 2px 0; } .nt-hist b { color: var(--sc2); white-space: nowrap; font-weight: 600; }
 .nt-tl { list-style: none; margin: 0; padding: 0; } .nt-tl li { display: flex; gap: 10px; padding: 7px 0; border-bottom: 1px solid var(--line); font-size: 0.9rem; }
 .nt-tl li:last-child { border-bottom: 0; } .nt-tl time { color: var(--muted); white-space: nowrap; font-variant-numeric: tabular-nums; }
+.nt-th { grid-column: 1 / -1; display: flex; align-items: center; gap: 8px; color: var(--muted); font-size: 0.76rem; margin: 6px 0 -2px; }
+.nt-th::after { content: ""; flex: 1; border-top: 1px dashed var(--line); } .nt-th:first-child { margin-top: 0; }
 .nt-sec ul { margin: 0; padding-left: 18px; } .nt-sec li { margin: 5px 0; font-size: 0.88rem; color: var(--cmt); }
 .tr-foot button { background: none; border: 0; color: var(--muted); text-decoration: underline; cursor: pointer; font: inherit; }
 </style>
@@ -827,6 +829,7 @@ function renderFunds() {
 // ===== 투자노트 =====
 const NT = { open: null };
 const NT_ST = { buy: ["🟢 매수", "var(--ok)"], sell: ["⛔ 매도", "#c084fc"], watch: ["🔵 관심", "var(--down)"], caution: ["🟡 주의", "#f2b544"], neg: ["🔴 부정", "var(--up)"] };
+const NT_THEMES = ["보안·SW", "반도체·AI인프라", "빅테크·AI", "지수·자산배분", "헬스케어", "소비·미디어·여행", "코인·테마"];
 const NT_DESC = { buy: "매수·분할매수 의견", sell: "매도·비중축소 의견", watch: "관심·주목 (매수 권유까지는 아님)", caution: "관망·주의", neg: "부정·비추천" };
 const NT_MOOD = { pos: "🟢", warn: "🟡", neg: "🔴" };
 const mdK = d => d ? `${+d.slice(5, 7)}/${+d.slice(8, 10)}` : "";
@@ -846,7 +849,11 @@ function renderNote() {
   };
   $("nt-stocks").innerHTML = Object.keys(NT_ST).map(k => {
     const list = d.stocks.filter(s => s.stance === k);
-    const body = list.length ? `<div class="nt-grid">${list.map(card).join("")}</div>`
+    const ti = t => { const i = NT_THEMES.indexOf(t); return i < 0 ? 99 : i; };
+    const sorted = list.map((s, i) => [s, i]).sort((a, b) => ti(a[0].theme) - ti(b[0].theme) || a[1] - b[1]).map(x => x[0]);
+    let prev = null;
+    const cells = sorted.map(s => { const th = s.theme || "기타", head = th !== prev ? `<div class="nt-th">${esc(th)}</div>` : ""; prev = th; return head + card(s); });
+    const body = list.length ? `<div class="nt-grid">${cells.join("")}</div>`
       : `<div class="empty">${k === "sell" ? "특정 종목을 팔라는 의견은 없었어요." : "해당 종목이 없어요."}</div>`;
     return `<div class="card" style="--sc:${NT_ST[k][1]}"><h2><span>${NT_ST[k][0]} <small>${list.length}개</small></span><small>${NT_DESC[k]}</small></h2>${body}</div>`;
   }).join("");
