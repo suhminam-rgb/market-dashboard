@@ -342,11 +342,9 @@ select { font: inherit; padding: 6px 8px; border-radius: 10px; border: 1px solid
     <p class="src">출처: 고객예탁금·신용잔고·주식형 펀드: 네이버 증권 증시자금동향(금융투자협회 공시) · 거래대금: 네이버 증권 코스피·코스닥 지수</p>
   </section>
   <section id="note">
-    <div class="card nt-hero"><h2>📝 현재 결론 <small id="nt-ts"></small></h2><ul id="nt-concl"></ul></div>
-    <div class="card"><div class="calhead"><h2 style="margin:0">종목별 의견 <small>카드를 누르면 의견 변화</small></h2>
-      <div class="seg" id="nt-filter"><button data-v="all" class="on">전체</button><button data-v="buy">🟢 매수</button><button data-v="watch">🔵 관심</button><button data-v="caution">🟡 주의</button><button data-v="neg">🔴 부정</button></div></div>
-      <div class="nt-grid" id="nt-stocks"></div></div>
-    <div class="card"><h2>📈 시장 판단 변화</h2><ul class="nt-tl" id="nt-tl"></ul></div>
+    <div class="card"><h2>📈 시장 판단 변화 <small id="nt-ts"></small></h2><ul class="nt-tl" id="nt-tl"></ul></div>
+    <div class="card nt-hero"><h2>📝 현재 결론</h2><ul id="nt-concl"></ul></div>
+    <div id="nt-stocks"></div>
     <div class="two" id="nt-notes"></div>
     <p class="src">개인 참고용 정리 · 투자 권유가 아닙니다</p>
   </section>
@@ -827,8 +825,9 @@ function renderFunds() {
 }
 
 // ===== 투자노트 =====
-const NT = { f: "all", open: null };
-const NT_ST = { buy: ["🟢 매수", "var(--ok)"], watch: ["🔵 관심", "var(--down)"], caution: ["🟡 주의", "#f2b544"], neg: ["🔴 부정", "var(--up)"] };
+const NT = { open: null };
+const NT_ST = { buy: ["🟢 매수", "var(--ok)"], sell: ["⛔ 매도", "#c084fc"], watch: ["🔵 관심", "var(--down)"], caution: ["🟡 주의", "#f2b544"], neg: ["🔴 부정", "var(--up)"] };
+const NT_DESC = { buy: "매수·분할매수 의견", sell: "매도·비중축소 의견", watch: "관심·주목 (매수 권유까지는 아님)", caution: "관망·주의", neg: "부정·비추천" };
 const NT_MOOD = { pos: "🟢", warn: "🟡", neg: "🔴" };
 const mdK = d => d ? `${+d.slice(5, 7)}/${+d.slice(8, 10)}` : "";
 function renderNote() {
@@ -837,21 +836,20 @@ function renderNote() {
   const d = last.data;
   $("nt-ts").textContent = `${mdK(d.period[0])} ~ ${mdK(d.period[1])} 정리 · 갱신 ${fmtTs(last.ts)}`;
   $("nt-concl").innerHTML = d.conclusion.map(c => `<li><span class="nt-mood">${NT_MOOD[c.mood] || "•"}</span>${esc(c.text)}</li>`).join("");
-  document.querySelectorAll("#nt-filter button").forEach(b => {
-    const n = b.dataset.v === "all" ? d.stocks.length : d.stocks.filter(s => s.stance === b.dataset.v).length;
-    b.textContent = b.textContent.replace(/ \d+$/, "") + " " + n;
-    b.classList.toggle("on", b.dataset.v === NT.f);
-    b.onclick = () => { NT.f = b.dataset.v; renderNote(); };
-  });
-  const list = d.stocks.filter(s => NT.f === "all" || s.stance === NT.f);
-  $("nt-stocks").innerHTML = list.map(s => {
+  const card = s => {
     const [lab, col] = NT_ST[s.stance] || ["", "var(--muted)"], on = NT.open === s.sym;
     const hist = on && s.history?.length ? `<ul class="nt-hist">${s.history.map(h =>
       `<li style="--sc2:${(NT_ST[h.stance] || [, "var(--muted)"])[1]}"><b>${mdK(h.date)} ${(NT_ST[h.stance] || [""])[0].split(" ")[0]}</b><span>${esc(h.text)}</span></li>`).join("")}</ul>` : "";
     return `<button type="button" class="nt-card${on ? " on" : ""}" data-s="${esc(s.sym)}" style="--sc:${col}">
       <div class="hd"><span><span class="sy">${esc(s.sym)}</span><span class="nm">${esc(s.name)}</span></span><span class="tg">${lab}</span></div>
-      <p>${esc(s.note)}</p><div class="dt">마지막 언급 ${mdK(s.date)}${s.history?.length > 1 ? ` · 이력 ${s.history.length}건` : ""}</div>${hist}</button>`;
-  }).join("") || '<div class="empty">해당 의견의 종목이 없어요.</div>';
+      <p>${esc(s.note)}</p><div class="dt">마지막 언급 ${mdK(s.date)}${s.history?.length > 1 ? ` · 이력 ${s.history.length}건 (누르면 보기)` : ""}</div>${hist}</button>`;
+  };
+  $("nt-stocks").innerHTML = Object.keys(NT_ST).map(k => {
+    const list = d.stocks.filter(s => s.stance === k);
+    const body = list.length ? `<div class="nt-grid">${list.map(card).join("")}</div>`
+      : `<div class="empty">${k === "sell" ? "특정 종목을 팔라는 의견은 없었어요." : "해당 종목이 없어요."}</div>`;
+    return `<div class="card" style="--sc:${NT_ST[k][1]}"><h2><span>${NT_ST[k][0]} <small>${list.length}개</small></span><small>${NT_DESC[k]}</small></h2>${body}</div>`;
+  }).join("");
   $("nt-stocks").querySelectorAll(".nt-card").forEach(b => b.onclick = () => { NT.open = NT.open === b.dataset.s ? null : b.dataset.s; renderNote(); });
   $("nt-tl").innerHTML = d.timeline.map(t => `<li><time>${mdK(t.date)}</time><span>${NT_MOOD[t.mood] || ""} ${esc(t.text)}</span></li>`).join("");
   $("nt-notes").innerHTML = d.notes.map(n => `<div class="card nt-sec"><h2>${esc(n.title)}</h2><ul>${n.items.map(i => `<li>${esc(i)}</li>`).join("")}</ul></div>`).join("");
