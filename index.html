@@ -339,8 +339,9 @@ select { font: inherit; padding: 6px 8px; border-radius: 10px; border: 1px solid
     <p class="src">출처: 고객예탁금·신용잔고·주식형 펀드: 네이버 증권 증시자금동향(금융투자협회 공시) · 거래대금: 네이버 증권 코스피·코스닥 지수</p>
   </section>
   <section id="note">
+    <nav class="sub" id="nt-months" aria-label="월 선택"></nav>
     <div class="card"><h2>📈 시장 판단 변화 <small id="nt-ts"></small></h2><ul class="nt-tl" id="nt-tl"></ul></div>
-    <div class="card nt-hero"><h2>📝 현재 결론</h2><ul id="nt-concl"></ul></div>
+    <div class="card nt-hero"><h2 id="nt-concl-h">📝 현재 결론</h2><ul id="nt-concl"></ul></div>
     <div id="nt-stocks"></div>
     <div class="two" id="nt-notes"></div>
     <p class="src">개인 참고용 정리 · 투자 권유가 아닙니다</p>
@@ -804,7 +805,14 @@ function renderFunds() {
 }
 
 // ===== 투자노트 =====
-const NT = { open: null };
+const NT = { open: null, month: null };
+// 월별 정리: 각 달의 마지막 스냅숏 하나씩 (data.month가 없으면 정리 끝 날짜의 달)
+const ntMonth = n => n.data.month || n.data.period[1].slice(0, 7);
+function ntMonths() {
+  const m = new Map();
+  (D.notes || []).forEach(n => m.set(ntMonth(n), n));
+  return [...m.entries()].sort((a, b) => b[0].localeCompare(a[0]));
+}
 const NT_ST = { buy: ["🟢 매수", "var(--ok)"], sell: ["⛔ 매도", "#c084fc"], watch: ["🔵 관심", "var(--down)"], caution: ["🟡 주의", "#f2b544"], neg: ["🔴 부정", "var(--up)"] };
 const NT_ALIAS = { GOLD: "GC=F", BTC: "BTC-USD" };
 const ntTickers = sym => sym.replace(" 외", "").split("·").map(x => x.trim()).filter(x => /^[A-Z][A-Z0-9.\-]{0,9}$/.test(x));
@@ -819,11 +827,18 @@ const NT_DESC = { buy: "매수·분할매수 의견", sell: "매도·비중축�
 const NT_MOOD = { pos: "🟢", warn: "🟡", neg: "🔴" };
 const mdK = d => d ? `${+d.slice(5, 7)}/${+d.slice(8, 10)}` : "";
 function renderNote() {
-  const last = D.notes?.at(-1);
-  if (!last) { $("nt-stocks").innerHTML = '<div class="empty">아직 정리된 노트가 없어요.</div>'; return; }
+  const months = ntMonths();
+  if (!months.length) { $("nt-stocks").innerHTML = '<div class="empty">아직 정리된 노트가 없어요.</div>'; return; }
+  if (!months.some(([k]) => k === NT.month)) NT.month = months[0][0];
+  const cur = NT.month === months[0][0];
+  const ml = k => `${k.slice(2, 4)}년 ${+k.slice(5, 7)}월`;
+  $("nt-months").innerHTML = months.map(([k]) => `<button type="button" data-m="${k}" class="${k === NT.month ? "on" : ""}">${ml(k)}${k === months[0][0] ? " · 진행 중" : ""}</button>`).join("");
+  $("nt-months").querySelectorAll("button").forEach(b => b.onclick = () => { NT.month = b.dataset.m; NT.open = null; renderNote(); });
+  const last = months.find(([k]) => k === NT.month)[1];
   const d = last.data;
   const pts = D.notes_prices?.at(-1)?.ts;
-  $("nt-ts").textContent = `${mdK(d.period[0])} ~ ${mdK(d.period[1])} 정리 · 갱신 ${fmtTs(last.ts)}${pts ? ` · 주가 ${fmtTs(pts)} 기준` : ""}`;
+  $("nt-ts").textContent = `${ml(NT.month)} · ${mdK(d.period[0])} ~ ${mdK(d.period[1])} 정리${cur ? "" : " (마감)"} · 갱신 ${fmtTs(last.ts)}${pts ? ` · 주가 ${fmtTs(pts)} 기준` : ""}`;
+  $("nt-concl-h").textContent = cur ? "📝 현재 결론" : `📝 ${+NT.month.slice(5, 7)}월 말 결론`;
   $("nt-concl").innerHTML = d.conclusion.map(c => `<li><span class="nt-mood">${NT_MOOD[c.mood] || "•"}</span>${esc(c.text)}</li>`).join("");
   const card = s => {
     const [lab, col] = NT_ST[s.stance] || ["", "var(--muted)"], on = NT.open === s.sym;
