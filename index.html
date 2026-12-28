@@ -982,7 +982,9 @@ function renderTrade() {
       <div class="s">보유 ${trMoney(x.stock, c)}<br>현금 ${trMoney(x.cash, c)}</div>
       <div class="tr-bar2"><i style="width:${Math.min(100, (s.orders_today / Math.max(1, s.max_orders)) * 100)}%"></i></div>
       <div class="s">주문 ${n}건 · 전체 ${s.orders_today}/${s.max_orders}</div></div>`; };
-  const hold = (s.holdings || []).map(h => `<div class="it"><div><div class="nm">${esc(h.name)}<small>${esc(h.symbol)}</small></div>
+  const vlist = Array.isArray(s.virtual) ? s.virtual : null;   // 키움 엔진: [가상] 기록은 따로 보여 줌
+  const realHold = (s.holdings || []).filter(h => !(vlist && h.virtual));
+  const hold = realHold.map(h => `<div class="it"><div><div class="nm">${esc(h.name)}<small>${esc(h.symbol)}</small></div>
       <div class="sub">${h.qty.toLocaleString()}주 · 평균 ${trMoney(h.avg, h.currency)} → ${trMoney(h.price, h.currency)}</div></div>
       <div class="rt ${trCls(h.pl)}">${trSigned(h.pl, h.currency)}<small>${trPct(h.pl_pct)}</small></div></div>`).join("");
   const trades = (s.trades || []).slice().reverse().map(t => { const [side, , qty, otype, , px] = t.order.split(" ");
@@ -992,7 +994,21 @@ function renderTrade() {
       <div class="sub">${esc(t.time)} · ${esc(t.rule)}</div></div><div class="rt">${esc(qty || "")}<small>${esc(how)} · ${tag}</small></div></div>`; }).join("");
   const cands = (s.candidates || []).map((c, i) => `<div class="it"><div><div class="nm">${i + 1}. ${esc(c.name)}<small>${esc(c.code)}</small>${s.approved && s.approved.code === c.code ? ' <span class="tr-tag buy">선택</span>' : ""}</div>
       <div class="sub">${esc((c.reasons || []).join(" · "))}</div></div><div class="rt ${trCls(c.rate)}">${c.rate == null ? "" : trPct(c.rate)}<small>점수 ${esc(c.score ?? "-")}</small></div></div>`).join("");
-  const rules = (s.rules || []).map(r => `<div class="it"><div><div class="nm"><span class="tr-tag ${r.side === "BUY" ? "buy" : "sell"}">${r.side === "BUY" ? "매수" : "매도"}</span>${esc(r.name)}</div>
+  const md = d => d ? `${d.slice(4, 6)}/${d.slice(6, 8)}` : "";
+  const sm = s.summary;
+  const sumCard = sm ? `<div class="card tr-list"><h2>원금·누적 손익 <small>${sm.since ? md(sm.since) + " 시작 · " : ""}${s.engine.live ? "실계좌" : "모의 체결(paper)"}</small></h2>
+      <div class="it"><div><div class="nm">원금</div></div><div class="rt">${trKrw(sm.principal)}</div></div>
+      <div class="it"><div><div class="nm">현재 평가금액</div><div class="sub">현금 + 보유 종목 평가</div></div><div class="rt">${trKrw(sm.total)}</div></div>
+      <div class="it"><div><div class="nm">누적 손익</div><div class="sub">현재 평가금액 − 원금 (수수료·세금 반영)</div></div><div class="rt ${trCls(sm.pl)}">${trSigned(sm.pl, "krw")}<small>${trPct(sm.pl_pct)}</small></div></div>
+      <div class="it"><div><div class="nm">정리한 매매 손익 합계</div><div class="sub">${sm.trips}번 · 이익 ${sm.wins} · 손실 ${sm.losses}</div></div><div class="rt ${trCls(sm.realized)}">${trSigned(sm.realized, "krw")}</div></div></div>` : "";
+  const hist = (s.history || []).map(t => `<div class="it"><div><div class="nm">${esc(t.name)}<small>${esc(t.code)}</small></div>
+      <div class="sub">${md(t.buy_date)} 매수 ${t.qty.toLocaleString()}주 ${trKrw(t.avg_buy)} → ${md(t.sell_date)} 매도 ${trKrw(t.avg_sell)}${t.rules ? " · " + esc(t.rules) : ""}${t.restored ? " · 이전 기록에서 복원" : ""}</div></div>
+      <div class="rt ${trCls(t.pl)}">${trSigned(t.pl, "krw")}<small>${trPct(t.pl_pct)}</small></div></div>`).join("");
+  const vst = { holding: "보유 중(가정)", closed: "정리 끝(가정)", wait_entry: "계산 중", wait_exit_data: "정리 계산 중", no_fill: "체결 안 됨" };
+  const virt = (vlist || []).map(v => `<div class="it"><div><div class="nm"><span class="tr-tag">가상</span>${esc(v.name)}<small>${esc(v.code)}</small></div>
+      <div class="sub">${md(v.date)} 샀다고 가정${v.qty ? ` · ${v.qty.toLocaleString()}주 평균 ${trKrw(v.avg)}` : ""} · ${esc(vst[v.status] || v.status || "")}${v.sells && v.sells.length ? " · " + v.sells.map(x => `${md(v.closed_on)} ${x.time} ${x.qty}주 ${trKrw(x.px)}`).join(" / ") : v.exit_day && v.status === "holding" ? ` · ${md(v.exit_day)} 08:00 가상 정리 예정` : ""}</div></div>
+      <div class="rt ${trCls(v.pl)}">${v.pl == null ? "" : trSigned(v.pl, "krw")}<small>${trPct(v.pl_pct)}</small></div></div>`).join("");
+  const rules = (s.rules || []).filter(r => !(vlist && String(r.name || "").startsWith("[가상]"))).map(r => `<div class="it"><div><div class="nm"><span class="tr-tag ${r.side === "BUY" ? "buy" : "sell"}">${r.side === "BUY" ? "매수" : "매도"}</span>${esc(r.name)}</div>
       <div class="sub">${esc(r.eval)}</div></div></div>`).join("");
 
   body.innerHTML = `
@@ -1000,12 +1016,15 @@ function renderTrade() {
     <div class="card tr-hero"><div class="hd"><span>총자산 · ${esc(s.baseline_time || "-")} 대비</span><span>국내 ${sess}</span></div>
       ${heroLine("krw", "원화")}${heroLine("usd", "달러")}
       <div class="ft"><span>현금 ${a.krw ? trKrw(a.krw.cash) : ""}${a.krw && a.usd ? " · " : ""}${a.usd ? trUsd(a.usd.cash) : ""}</span><span>${s.engine.last_tick ? "마지막 점검 " + esc(s.engine.last_tick) : ""}</span></div></div>
+    ${sumCard}
     <div class="tr-two"${curs.length < 2 ? ' style="grid-template-columns:minmax(0,1fr)"' : ""}>${dayCard("krw", "오늘 한국")}${dayCard("usd", "오늘 미국")}</div>
     ${cands ? `<div class="card tr-list"><h2>오늘 후보 <small>${s.approved ? "선택: " + esc(s.approved.name) : "텔레그램에서 고르기"}</small></h2>${cands}</div>` : ""}
     <div class="card"><h2>자산 추이 <div class="seg" id="tr-cur">${curs.map(c => `<button data-v="${c}" class="${TR.cur === c ? "on" : ""}">${c === "krw" ? "원화" : "달러"}</button>`).join("")}</div></h2>
       ${TR.hist.length > 1 ? '<div class="chartbox"><canvas id="tr-chart"></canvas></div>' : '<p class="empty">10분마다 한 점씩 쌓여요.</p>'}</div>
-    <div class="card tr-list"><h2>보유 종목 <small>${(s.holdings || []).length}종목</small></h2>${hold || '<p class="empty">보유 종목이 없어요.</p>'}</div>
+    <div class="card tr-list"><h2>보유 종목 <small>${realHold.length}종목</small></h2>${hold || '<p class="empty">보유 종목이 없어요.</p>'}</div>
     <div class="card tr-list"><h2>오늘 체결·신호 <small>${(s.trades || []).length}건</small></h2>${trades || '<p class="empty">오늘은 아직 없어요.</p>'}</div>
+    ${s.history ? `<div class="card tr-list"><h2>거래 내역 <small>정리 끝난 매매 ${s.history.length}건</small></h2>${hist || '<p class="empty">아직 정리한 매매가 없어요.</p>'}</div>` : ""}
+    ${virt ? `<div class="card tr-list"><h2>[가상] 기록 <small>실제 체결 아님 · 원금·손익에 안 들어감</small></h2>${virt}</div>` : ""}
     <div class="card tr-list"><h2>규칙 <small>${s.engine.interval}초마다 점검</small></h2>${rules || '<p class="empty">켜진 규칙이 없어요.</p>'}</div>
     ${al.length > 1 ? `<div class="card tr-list"><h2>최근 경고</h2>${al.map(x => `<div class="it"><div class="sub">${esc(x.time)} · ${esc(x.msg)}</div></div>`).join("")}</div>` : ""}
     <p class="tr-foot">${TR.src === "kiwoom" ? "키움 봇에서 /pause · /resume · /status 를 쓸 수 있어요" : "일시정지·재개·종료는 텔레그램 봇에서 할 수 있어요"} · <button type="button" id="tr-logout">이 기기 연결 해제</button></p>`;
