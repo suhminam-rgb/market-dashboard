@@ -184,6 +184,11 @@ select { font: inherit; padding: 6px 8px; border-radius: 10px; border: 1px solid
 .tr-hero .chg { display: inline-block; margin: 0 0 10px 52px; font-size: 0.82rem; padding: 4px 10px; border-radius: 999px; background: rgba(255,255,255,.12); font-variant-numeric: tabular-nums; }
 .tr-hero .ft { display: flex; justify-content: space-between; font-size: 0.8rem; opacity: .8; margin-top: 8px; gap: 8px; flex-wrap: wrap; }
 .tr-hero .chg.up { color: #ffb3b3; } .tr-hero .chg.down { color: #b3d4ff; }
+.tr-hero .hstrip { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 8px 14px; margin-top: 10px; padding-top: 10px; border-top: 1px solid rgba(255,255,255,.15); position: relative; z-index: 1; }
+.tr-hero .hstrip .k { font-size: 0.72rem; opacity: .75; white-space: nowrap; }
+.tr-hero .hstrip .v { font-weight: 700; font-variant-numeric: tabular-nums; white-space: nowrap; margin-top: 2px; }
+.tr-hero .hstrip .v.up { color: #ffb3b3; } .tr-hero .hstrip .v.down { color: #b3d4ff; }
+@media (max-width: 560px) { .tr-hero .hstrip { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
 .tr-two { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); gap: 12px; margin-bottom: 16px; }
 .tr-two .card { margin: 0; padding: 16px; }
 .tr-day .v { font-size: 1.35rem; font-weight: 700; font-variant-numeric: tabular-nums; margin: 4px 0 6px; }
@@ -991,6 +996,14 @@ function renderTrade() {
       <div class="s">주문 ${n}건 · 전체 ${s.orders_today}/${s.max_orders}</div></div>`; };
   const vlist = Array.isArray(s.virtual) ? s.virtual : null;   // 키움 엔진: [가상] 기록은 따로 보여 줌
   const realHold = (s.holdings || []).filter(h => !(vlist && h.virtual));
+  // 키움 화면: 총자산 칸 안에 오늘 손익·보유·현금·주문을 한 줄로 넣고 '오늘 한국' 칸은 따로 그리지 않음 (토스는 그대로)
+  const oneCard = TR.src === "kiwoom" && a.krw && !a.usd;
+  const heroStrip = () => { const x = a.krw, n = (s.trades || []).filter(t => t.market === "kr").length;
+    return `<div class="hstrip">
+      <div><div class="k">오늘 손익</div><div class="v ${trCls(x.daily_pl)}">${x.daily_pl == null ? "-" : trSigned(x.daily_pl, "krw")}</div></div>
+      <div><div class="k">보유</div><div class="v">${trKrw(x.stock)}</div></div>
+      <div><div class="k">현금</div><div class="v">${trKrw(x.cash)}</div></div>
+      <div title="${s.engine.last_tick ? "마지막 점검 " + esc(s.engine.last_tick) : ""}"><div class="k">주문</div><div class="v">${n}건 · ${s.orders_today}/${s.max_orders}</div></div></div>`; };
   const hold = realHold.map(h => `<div class="it"><div><div class="nm">${esc(h.name)}<small>${esc(h.symbol)}</small></div>
       <div class="sub">${h.qty.toLocaleString()}주 · 평균 ${trMoney(h.avg, h.currency)} → ${trMoney(h.price, h.currency)}</div></div>
       <div class="rt ${trCls(h.pl)}">${trSigned(h.pl, h.currency)}<small>${trPct(h.pl_pct)}</small></div></div>`).join("");
@@ -1024,9 +1037,9 @@ function renderTrade() {
     ${al.length ? `<div class="tr-alert"><b>${esc(al[0].time)}</b>${esc(al[0].msg)}</div>` : ""}
     <div class="card tr-hero"><div class="hd"><span>총자산 · ${esc(s.baseline_time || "-")} 대비</span><span>국내 ${sess}</span></div>
       ${heroLine("krw", "원화")}${heroLine("usd", "달러")}
-      <div class="ft"><span>현금 ${a.krw ? trKrw(a.krw.cash) : ""}${a.krw && a.usd ? " · " : ""}${a.usd ? trUsd(a.usd.cash) : ""}</span><span>${s.engine.last_tick ? "마지막 점검 " + esc(s.engine.last_tick) : ""}</span></div></div>
+      ${oneCard ? heroStrip() : `<div class="ft"><span>현금 ${a.krw ? trKrw(a.krw.cash) : ""}${a.krw && a.usd ? " · " : ""}${a.usd ? trUsd(a.usd.cash) : ""}</span><span>${s.engine.last_tick ? "마지막 점검 " + esc(s.engine.last_tick) : ""}</span></div>`}</div>
     ${sumCard}
-    <div class="tr-two"${curs.length < 2 ? ' style="grid-template-columns:minmax(0,1fr)"' : ""}>${dayCard("krw", "오늘 한국")}${dayCard("usd", "오늘 미국")}</div>
+    ${oneCard ? "" : `<div class="tr-two"${curs.length < 2 ? ' style="grid-template-columns:minmax(0,1fr)"' : ""}>${dayCard("krw", "오늘 한국")}${dayCard("usd", "오늘 미국")}</div>`}
     ${cands ? `<div class="card tr-list"><h2>오늘 후보 <small>${s.approved ? "선택: " + esc(s.approved.name) : "텔레그램에서 고르기"}</small></h2>${cands}</div>` : ""}
     ${TR.src === "kiwoom" ? "" : `<div class="card"><h2>자산 추이 <div class="seg" id="tr-cur">${curs.map(c => `<button data-v="${c}" class="${TR.cur === c ? "on" : ""}">${c === "krw" ? "원화" : "달러"}</button>`).join("")}</div></h2>
       ${TR.hist.length > 1 ? '<div class="chartbox"><canvas id="tr-chart"></canvas></div>' : '<p class="empty">10분마다 한 점씩 쌓여요.</p>'}</div>`}
