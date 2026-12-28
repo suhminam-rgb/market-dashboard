@@ -189,6 +189,13 @@ select { font: inherit; padding: 6px 8px; border-radius: 10px; border: 1px solid
 .tr-day .v { font-size: 1.35rem; font-weight: 700; font-variant-numeric: tabular-nums; margin: 4px 0 6px; }
 .tr-day .k { color: var(--muted); font-size: 0.85rem; }
 .tr-day .s { color: var(--muted); font-size: 0.8rem; }
+.tr-sum h2 { margin-bottom: 8px; }
+.tr-sumg { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 10px 14px; }
+.tr-sumg > div { min-width: 0; }
+.tr-sumg .k { color: var(--muted); font-size: 0.75rem; white-space: nowrap; }
+.tr-sumg .v { font-weight: 700; font-variant-numeric: tabular-nums; font-size: 1.02rem; margin-top: 2px; white-space: nowrap; }
+.tr-sumg .s { color: var(--muted); font-size: 0.72rem; margin-top: 1px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+@media (max-width: 560px) { .tr-sumg { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
 .tr-bar2 { height: 5px; border-radius: 9px; background: var(--card2); margin: 8px 0; overflow: hidden; }
 .tr-bar2 i { display: block; height: 100%; background: var(--ok); border-radius: 9px; }
 .tr-list .it { display: flex; justify-content: space-between; align-items: center; gap: 10px; padding: 12px 0; border-bottom: 1px solid var(--line); }
@@ -996,11 +1003,13 @@ function renderTrade() {
       <div class="sub">${esc((c.reasons || []).join(" · "))}</div></div><div class="rt ${trCls(c.rate)}">${c.rate == null ? "" : trPct(c.rate)}<small>점수 ${esc(c.score ?? "-")}</small></div></div>`).join("");
   const md = d => d ? `${d.slice(4, 6)}/${d.slice(6, 8)}` : "";
   const sm = s.summary;
-  const sumCard = sm ? `<div class="card tr-list"><h2>원금·누적 손익 <small>${sm.since ? md(sm.since) + " 시작 · " : ""}${s.engine.live ? "실계좌" : "모의 체결(paper)"}</small></h2>
-      <div class="it"><div><div class="nm">원금</div></div><div class="rt">${trKrw(sm.principal)}</div></div>
-      <div class="it"><div><div class="nm">현재 평가금액</div><div class="sub">현금 + 보유 종목 평가</div></div><div class="rt">${trKrw(sm.total)}</div></div>
-      <div class="it"><div><div class="nm">누적 손익</div><div class="sub">현재 평가금액 − 원금 (수수료·세금 반영)</div></div><div class="rt ${trCls(sm.pl)}">${trSigned(sm.pl, "krw")}<small>${trPct(sm.pl_pct)}</small></div></div>
-      <div class="it"><div><div class="nm">정리한 매매 손익 합계</div><div class="sub">${sm.trips}번 · 이익 ${sm.wins} · 손실 ${sm.losses}${sm.virtual_trips ? ` · 가상 ${sm.virtual_trips}번 포함` : ""}</div></div><div class="rt ${trCls(sm.realized)}">${trSigned(sm.realized, "krw")}</div></div></div>` : "";
+  const sumCard = sm ? `<div class="card tr-sum"><h2>원금·누적 손익 <small>${sm.since ? md(sm.since) + " 시작 · " : ""}${s.engine.live ? "실계좌" : "모의 체결(paper)"}</small></h2>
+      <div class="tr-sumg">
+        <div title="처음 넣은 금액"><div class="k">원금</div><div class="v">${trKrw(sm.principal)}</div></div>
+        <div title="현금 + 보유 종목 평가"><div class="k">평가금액</div><div class="v">${trKrw(sm.total)}</div></div>
+        <div title="평가금액 − 원금 (수수료·세금 반영)"><div class="k">누적 손익</div><div class="v ${trCls(sm.pl)}">${trSigned(sm.pl, "krw")}</div><div class="s ${trCls(sm.pl)}">${trPct(sm.pl_pct)}</div></div>
+        <div title="정리 끝난 매매의 손익 합계"><div class="k">실현 손익</div><div class="v ${trCls(sm.realized)}">${trSigned(sm.realized, "krw")}</div><div class="s">${sm.trips}번 · ${sm.wins}승 ${sm.losses}패${sm.virtual_trips ? ` · 가상 ${sm.virtual_trips}` : ""}</div></div>
+      </div></div>` : "";
   const hist = (s.history || []).map(t => `<div class="it"><div><div class="nm">${t.virtual ? '<span class="tr-tag">가상</span>' : ""}${esc(t.name)}<small>${esc(t.code)}</small></div>
       <div class="sub">${md(t.buy_date)} 매수 ${t.qty.toLocaleString()}주 ${trKrw(t.avg_buy)} → ${md(t.sell_date)} 매도 ${trKrw(t.avg_sell)}${t.rules ? " · " + esc(t.rules) : ""}${t.restored ? " · 이전 기록에서 복원" : ""}${t.approx ? " · 분봉으로 계산한 근사치" : ""}</div></div>
       <div class="rt ${trCls(t.pl)}">${trSigned(t.pl, "krw")}<small>${trPct(t.pl_pct)}</small></div></div>`).join("");
@@ -1019,8 +1028,8 @@ function renderTrade() {
     ${sumCard}
     <div class="tr-two"${curs.length < 2 ? ' style="grid-template-columns:minmax(0,1fr)"' : ""}>${dayCard("krw", "오늘 한국")}${dayCard("usd", "오늘 미국")}</div>
     ${cands ? `<div class="card tr-list"><h2>오늘 후보 <small>${s.approved ? "선택: " + esc(s.approved.name) : "텔레그램에서 고르기"}</small></h2>${cands}</div>` : ""}
-    <div class="card"><h2>자산 추이 <div class="seg" id="tr-cur">${curs.map(c => `<button data-v="${c}" class="${TR.cur === c ? "on" : ""}">${c === "krw" ? "원화" : "달러"}</button>`).join("")}</div></h2>
-      ${TR.hist.length > 1 ? '<div class="chartbox"><canvas id="tr-chart"></canvas></div>' : '<p class="empty">10분마다 한 점씩 쌓여요.</p>'}</div>
+    ${TR.src === "kiwoom" ? "" : `<div class="card"><h2>자산 추이 <div class="seg" id="tr-cur">${curs.map(c => `<button data-v="${c}" class="${TR.cur === c ? "on" : ""}">${c === "krw" ? "원화" : "달러"}</button>`).join("")}</div></h2>
+      ${TR.hist.length > 1 ? '<div class="chartbox"><canvas id="tr-chart"></canvas></div>' : '<p class="empty">10분마다 한 점씩 쌓여요.</p>'}</div>`}
     <div class="card tr-list"><h2>보유 종목 <small>${realHold.length}종목</small></h2>${hold || '<p class="empty">보유 종목이 없어요.</p>'}</div>
     <div class="card tr-list"><h2>오늘 체결·신호 <small>${(s.trades || []).length}건</small></h2>${trades || '<p class="empty">오늘은 아직 없어요.</p>'}</div>
     ${s.history ? `<div class="card tr-list"><h2>거래 내역 <small>정리 끝난 매매 ${s.history.length}건</small></h2>${hist || '<p class="empty">아직 정리한 매매가 없어요.</p>'}</div>` : ""}
@@ -1029,10 +1038,11 @@ function renderTrade() {
     ${al.length > 1 ? `<div class="card tr-list"><h2>최근 경고</h2>${al.map(x => `<div class="it"><div class="sub">${esc(x.time)} · ${esc(x.msg)}</div></div>`).join("")}</div>` : ""}
     <p class="tr-foot">${TR.src === "kiwoom" ? "키움 봇에서 /pause · /resume · /status 를 쓸 수 있어요" : "일시정지·재개·종료는 텔레그램 봇에서 할 수 있어요"} · <button type="button" id="tr-logout">이 기기 연결 해제</button></p>`;
 
-  $("tr-cur").querySelectorAll("button").forEach(b => b.onclick = () => { TR.cur = b.dataset.v; renderTrade(); });
+  const trCur = $("tr-cur");   // 키움 화면은 자산 추이 칸이 없음
+  if (trCur) trCur.querySelectorAll("button").forEach(b => b.onclick = () => { TR.cur = b.dataset.v; renderTrade(); });
   $("tr-logout").onclick = () => { if (!confirm("이 기기에서 자동매매 연결을 해제할까요?")) return;
     try { localStorage.removeItem("tr_url"); localStorage.removeItem("tr_key"); } catch (e) {} TR.snap = null; renderTrade(); };
-  if (TR.hist.length > 1) {
+  if (TR.hist.length > 1 && $("tr-chart")) {
     const h = TR.hist.filter(x => x[TR.cur] != null);
     const kst = x => new Date(Date.parse(x.ts) + 9 * 36e5), hm = d => `${String(d.getUTCHours()).padStart(2, "0")}:${String(d.getUTCMinutes()).padStart(2, "0")}`;
     const oneDay = h.length && kst(h[0]).getUTCDate() === kst(h.at(-1)).getUTCDate() && Date.parse(h.at(-1).ts) - Date.parse(h[0].ts) < 864e5;
