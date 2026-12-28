@@ -1000,9 +1000,9 @@ function renderTrade() {
       <div class="it"><div><div class="nm">원금</div></div><div class="rt">${trKrw(sm.principal)}</div></div>
       <div class="it"><div><div class="nm">현재 평가금액</div><div class="sub">현금 + 보유 종목 평가</div></div><div class="rt">${trKrw(sm.total)}</div></div>
       <div class="it"><div><div class="nm">누적 손익</div><div class="sub">현재 평가금액 − 원금 (수수료·세금 반영)</div></div><div class="rt ${trCls(sm.pl)}">${trSigned(sm.pl, "krw")}<small>${trPct(sm.pl_pct)}</small></div></div>
-      <div class="it"><div><div class="nm">정리한 매매 손익 합계</div><div class="sub">${sm.trips}번 · 이익 ${sm.wins} · 손실 ${sm.losses}</div></div><div class="rt ${trCls(sm.realized)}">${trSigned(sm.realized, "krw")}</div></div></div>` : "";
-  const hist = (s.history || []).map(t => `<div class="it"><div><div class="nm">${esc(t.name)}<small>${esc(t.code)}</small></div>
-      <div class="sub">${md(t.buy_date)} 매수 ${t.qty.toLocaleString()}주 ${trKrw(t.avg_buy)} → ${md(t.sell_date)} 매도 ${trKrw(t.avg_sell)}${t.rules ? " · " + esc(t.rules) : ""}${t.restored ? " · 이전 기록에서 복원" : ""}</div></div>
+      <div class="it"><div><div class="nm">정리한 매매 손익 합계</div><div class="sub">${sm.trips}번 · 이익 ${sm.wins} · 손실 ${sm.losses}${sm.virtual_trips ? ` · 가상 ${sm.virtual_trips}번 포함` : ""}</div></div><div class="rt ${trCls(sm.realized)}">${trSigned(sm.realized, "krw")}</div></div></div>` : "";
+  const hist = (s.history || []).map(t => `<div class="it"><div><div class="nm">${t.virtual ? '<span class="tr-tag">가상</span>' : ""}${esc(t.name)}<small>${esc(t.code)}</small></div>
+      <div class="sub">${md(t.buy_date)} 매수 ${t.qty.toLocaleString()}주 ${trKrw(t.avg_buy)} → ${md(t.sell_date)} 매도 ${trKrw(t.avg_sell)}${t.rules ? " · " + esc(t.rules) : ""}${t.restored ? " · 이전 기록에서 복원" : ""}${t.approx ? " · 분봉으로 계산한 근사치" : ""}</div></div>
       <div class="rt ${trCls(t.pl)}">${trSigned(t.pl, "krw")}<small>${trPct(t.pl_pct)}</small></div></div>`).join("");
   const vst = { holding: "보유 중(가정)", closed: "정리 끝(가정)", wait_entry: "계산 중", wait_exit_data: "정리 계산 중", no_fill: "체결 안 됨" };
   const virt = (vlist || []).map(v => `<div class="it"><div><div class="nm"><span class="tr-tag">가상</span>${esc(v.name)}<small>${esc(v.code)}</small></div>
