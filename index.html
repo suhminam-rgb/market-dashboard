@@ -184,6 +184,10 @@ select { font: inherit; padding: 6px 8px; border-radius: 10px; border: 1px solid
 .tr-hero .chg { display: inline-block; margin: 0 0 10px 52px; font-size: 0.82rem; padding: 4px 10px; border-radius: 999px; background: rgba(255,255,255,.12); font-variant-numeric: tabular-nums; }
 .tr-hero .ft { display: flex; justify-content: space-between; font-size: 0.8rem; opacity: .8; margin-top: 8px; gap: 8px; flex-wrap: wrap; }
 .tr-hero .chg.up { color: #ffb3b3; } .tr-hero .chg.down { color: #b3d4ff; }
+.tr-tbl th, .tr-tbl td { padding: 6px 6px; font-size: 0.82rem; }
+.tr-tbl td.rs { white-space: normal; color: var(--muted); text-align: left; min-width: 120px; }
+.tr-tbl .b { color: var(--up); } .tr-tbl .s { color: var(--down); }
+.tr-more { margin-top: 8px; } .tr-more summary { cursor: pointer; color: var(--muted); font-size: 0.82rem; padding: 6px 0; }
 .tr-hero .hstrip { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 8px 14px; margin-top: 10px; padding-top: 10px; border-top: 1px solid rgba(255,255,255,.15); position: relative; z-index: 1; }
 .tr-hero .hstrip .k { font-size: 0.72rem; opacity: .75; white-space: nowrap; }
 .tr-hero .hstrip .v { font-weight: 700; font-variant-numeric: tabular-nums; white-space: nowrap; margin-top: 2px; }
@@ -1007,6 +1011,24 @@ function renderTrade() {
   const hold = realHold.map(h => `<div class="it"><div><div class="nm">${esc(h.name)}<small>${esc(h.symbol)}</small></div>
       <div class="sub">${h.qty.toLocaleString()}주 · 평균 ${trMoney(h.avg, h.currency)} → ${trMoney(h.price, h.currency)}</div></div>
       <div class="rt ${trCls(h.pl)}">${trSigned(h.pl, h.currency)}<small>${trPct(h.pl_pct)}</small></div></div>`).join("");
+  // 키움 화면: 오늘 체결·신호를 표로 (종목별 합계 → 체결 표, 낸 주문은 접어 둠). 토스는 아래 목록 그대로
+  const tbl = TR.src === "kiwoom" ? (() => {
+    const rows = (s.trades || []).map(t => { const [side, , qty, otype, , px] = t.order.split(" ");
+      return { t, side, qty: Number(qty) || 0, fill: otype === "FILL" || t.kind === "fill", px: Number(px) || 0,
+               rule: String(t.rule || "").replace(/^체결 · /, "") }; });
+    if (!rows.length) return "";
+    const fills = rows.filter(r => r.fill), orders = rows.filter(r => !r.fill);
+    const agg = {};
+    for (const r of fills) { const k = r.t.symbol || r.t.name, a = agg[k] || (agg[k] = { name: r.t.name || k, bq: 0, bv: 0, sq: 0, sv: 0 });
+      if (r.side === "BUY") { a.bq += r.qty; a.bv += r.qty * r.px; } else { a.sq += r.qty; a.sv += r.qty * r.px; } }
+    const avg = (v, q) => q ? Math.round(v / q).toLocaleString("ko-KR") : "-";
+    const sum = Object.values(agg).map(a => `<tr><td>${esc(a.name)}</td><td class="b">${a.bq ? a.bq.toLocaleString() + "주" : "-"}</td><td>${avg(a.bv, a.bq)}</td><td class="s">${a.sq ? a.sq.toLocaleString() + "주" : "-"}</td><td>${avg(a.sv, a.sq)}</td></tr>`).join("");
+    const line = r => `<tr><td>${esc(String(r.t.time || "").slice(0, 5))}</td><td>${esc(r.t.name || r.t.symbol)}</td><td class="${r.side === "BUY" ? "b" : "s"}">${r.side === "BUY" ? "매수" : "매도"}</td><td>${r.qty.toLocaleString()}</td><td>${r.px ? r.px.toLocaleString("ko-KR") : "-"}</td><td class="rs">${esc(r.rule)}</td></tr>`;
+    const head = '<tr><th>시각</th><th>종목</th><th>구분</th><th>수량</th><th>가격</th><th>사유</th></tr>';
+    return `${sum ? `<div class="scroll"><table class="tr-tbl"><tr><th>종목</th><th>매수</th><th>매수 평균</th><th>매도</th><th>매도 평균</th></tr>${sum}</table></div>` : ""}
+      ${fills.length ? `<div class="scroll"><table class="tr-tbl">${head}${fills.slice().reverse().map(line).join("")}</table></div>` : '<p class="empty">체결은 아직 없어요.</p>'}
+      ${orders.length ? `<details class="tr-more"><summary>낸 주문 ${orders.length}건 보기 (지정가)</summary><div class="scroll"><table class="tr-tbl">${head}${orders.slice().reverse().map(line).join("")}</table></div></details>` : ""}`;
+  })() : "";
   const trades = (s.trades || []).slice().reverse().map(t => { const [side, , qty, otype, , px] = t.order.split(" ");
     const how = otype === "MARKET" ? "시장가" : otype === "FILL" ? "체결 " + Number(px).toLocaleString("ko-KR") : px ? "지정가 " + Number(px).toLocaleString("ko-KR") : "";
     const tag = t.mode === "DRY-RUN" ? "🧪 모의" : t.mode === "MOCK" ? "🧪 모의투자" : t.mode === "FAILED" ? "❌ 실패" : "✅ 실주문";
@@ -1044,7 +1066,7 @@ function renderTrade() {
     ${TR.src === "kiwoom" ? "" : `<div class="card"><h2>자산 추이 <div class="seg" id="tr-cur">${curs.map(c => `<button data-v="${c}" class="${TR.cur === c ? "on" : ""}">${c === "krw" ? "원화" : "달러"}</button>`).join("")}</div></h2>
       ${TR.hist.length > 1 ? '<div class="chartbox"><canvas id="tr-chart"></canvas></div>' : '<p class="empty">10분마다 한 점씩 쌓여요.</p>'}</div>`}
     <div class="card tr-list"><h2>보유 종목 <small>${realHold.length}종목</small></h2>${hold || '<p class="empty">보유 종목이 없어요.</p>'}</div>
-    <div class="card tr-list"><h2>오늘 체결·신호 <small>${(s.trades || []).length}건</small></h2>${trades || '<p class="empty">오늘은 아직 없어요.</p>'}</div>
+    <div class="card tr-list"><h2>오늘 체결·신호 <small>${(s.trades || []).length}건</small></h2>${TR.src === "kiwoom" ? (tbl || '<p class="empty">오늘은 아직 없어요.</p>') : (trades || '<p class="empty">오늘은 아직 없어요.</p>')}</div>
     ${s.history ? `<div class="card tr-list"><h2>거래 내역 <small>정리 끝난 매매 ${s.history.length}건</small></h2>${hist || '<p class="empty">아직 정리한 매매가 없어요.</p>'}</div>` : ""}
     ${virt ? `<div class="card tr-list"><h2>[가상] 기록 <small>실제 체결 아님 · 원금·손익에 안 들어감</small></h2>${virt}</div>` : ""}
     <div class="card tr-list"><h2>규칙 <small>${s.engine.interval}초마다 점검</small></h2>${rules || '<p class="empty">켜진 규칙이 없어요.</p>'}</div>
