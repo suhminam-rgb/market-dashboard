@@ -369,7 +369,7 @@ select { font: inherit; padding: 6px 8px; border-radius: 10px; border: 1px solid
     <p class="src">개인 참고용 정리 · 투자 권유가 아닙니다</p>
   </section>
   <section id="trade">
-    <div class="tr-bar"><div class="seg" id="tr-src"><button type="button" data-v="toss">토스</button><button type="button" data-v="kiwoom">키움</button></div><span class="tr-pill off" id="tr-engine">연결 전</span><span class="tr-pill mode" id="tr-mode" hidden></span>
+    <div class="tr-bar"><div class="seg" id="tr-src"><button type="button" data-v="toss">토스</button><button type="button" data-v="kiwoom">키움</button><button type="button" data-v="claude">클로드</button></div><span class="tr-pill off" id="tr-engine">연결 전</span><span class="tr-pill mode" id="tr-mode" hidden></span>
       <span class="sp"></span><span class="note" id="tr-age" style="margin:0"></span><button type="button" id="tr-refresh" aria-label="새로고침">↻</button></div>
     <div id="tr-body"></div>
   </section>
@@ -906,8 +906,10 @@ function showTab(id) {
 // ===== 자동매매 탭 =====
 // 데이터는 공개 저장소가 아니라 Cloudflare Worker(비밀번호 필요)에서 읽는다. 주소·비밀번호는 이 기기에만 저장.
 const TR = { snap: null, hist: [], err: "", cur: "krw", timer: null, loading: false, src: "toss" };
-try { if (localStorage.getItem("tr_src") === "kiwoom") TR.src = "kiwoom"; } catch (e) {}
-const TR_NAME = { toss: "토스", kiwoom: "키움" };
+try { const v = localStorage.getItem("tr_src"); if (v === "kiwoom" || v === "claude") TR.src = v; } catch (e) {}
+const TR_NAME = { toss: "토스", kiwoom: "키움", claude: "클로드" };
+// 키움·클로드 엔진은 같은 모양(원화 한 계좌, 원금·거래 내역·체결 표)으로 그린다
+const trK = () => TR.src === "kiwoom" || TR.src === "claude";
 const trCfg = () => { try { return { u: localStorage.getItem("tr_url") || "", k: localStorage.getItem("tr_key") || "" }; } catch (e) { return { u: "", k: "" }; } };
 function trSave(u, k) { try { localStorage.setItem("tr_url", u.replace(/\/+$/, "")); localStorage.setItem("tr_key", k); } catch (e) {} }
 (function trFromHash() {  // 링크 #trade?u=...&k=... 로 처음 열면 저장하고 주소창에서 지움
@@ -931,13 +933,14 @@ async function trLoad() {
   TR.loading = true;
   try {
     const src = TR.src;
-    const r = await fetch(u + "/api/snap" + (src === "kiwoom" ? "?src=kiwoom" : ""), { headers: { "X-View-Key": k }, cache: "no-store" });
+    const r = await fetch(u + "/api/snap" + (src === "toss" ? "" : "?src=" + src), { headers: { "X-View-Key": k }, cache: "no-store" });
     if (r.status === 401) throw new Error("비밀번호가 맞지 않아요");
     if (!r.ok) throw new Error("서버 오류 " + r.status);
     const d = await r.json();
     if (src !== TR.src) { TR.loading = false; trLoad(); return; }  // 불러오는 사이 증권사를 바꾼 경우
-    // 워커가 아직 키움 칸을 모르면 토스 기록이 돌아오므로 broker 표시로 거른다
-    const ok = d.snap && ((src === "kiwoom") === (d.snap.broker === "kiwoom"));
+    // 워커가 아직 키움·클로드 칸을 모르면 토스 기록이 돌아오므로 broker 표시로 거른다
+    const bk = d.snap && d.snap.broker;
+    const ok = d.snap && (src === "toss" ? bk !== "kiwoom" && bk !== "claude" : bk === src);
     TR.snap = ok ? d.snap : null; TR.hist = ok ? (d.hist || []) : []; TR.err = "";
   } catch (e) { TR.err = e.message || "연결 실패"; }
   TR.loading = false;
@@ -975,7 +978,9 @@ function renderTrade() {
   const s = TR.snap;
   if (!s) {
     eng.className = "tr-pill off"; eng.textContent = "기록 없음"; mode.hidden = true; $("tr-age").textContent = TR.err ? "⚠️ " + TR.err : "";
-    body.innerHTML = TR.src === "kiwoom"
+    body.innerHTML = TR.src === "claude"
+      ? '<div class="card empty">아직 클로드 전략 기록이 없어요. 자동매매 서버(autotrade-dash)를 클로드 칸이 있는 새 코드로 바꾸고 PC에서 키움 엔진을 다시 켜면 1분 안에 보여요.</div>'
+      : TR.src === "kiwoom"
       ? '<div class="card empty">아직 키움 엔진 기록이 없어요. PC에서 키움 엔진을 켜고, 자동매매 서버를 키움용 새 코드로 바꾸면 1분 안에 보여요.</div>'
       : '<div class="card empty">아직 PC에서 올라온 기록이 없어요. 자동매매를 켜면 1분 안에 보여요.</div>';
     return;
@@ -1005,7 +1010,7 @@ function renderTrade() {
   const vlist = Array.isArray(s.virtual) ? s.virtual : null;   // 키움 엔진: [가상] 기록은 따로 보여 줌
   const realHold = (s.holdings || []).filter(h => !(vlist && h.virtual));
   // 키움 화면: 총자산 칸 안에 오늘 손익·보유·현금·주문을 한 줄로 넣고 '오늘 한국' 칸은 따로 그리지 않음 (토스는 그대로)
-  const oneCard = TR.src === "kiwoom" && a.krw && !a.usd;
+  const oneCard = trK() && a.krw && !a.usd;
   const heroStrip = () => { const x = a.krw, n = (s.trades || []).filter(t => t.market === "kr").length;
     return `<div class="hstrip">
       <div><div class="k">오늘 손익</div><div class="v ${trCls(x.daily_pl)}">${x.daily_pl == null ? "-" : trSigned(x.daily_pl, "krw")}</div></div>
@@ -1016,7 +1021,7 @@ function renderTrade() {
       <div class="sub">${h.qty.toLocaleString()}주 · 평균 ${trMoney(h.avg, h.currency)} → ${trMoney(h.price, h.currency)}</div></div>
       <div class="rt ${trCls(h.pl)}">${trSigned(h.pl, h.currency)}<small>${trPct(h.pl_pct)}</small></div></div>`).join("");
   // 키움 화면: 오늘 체결·신호를 표로 (종목별 합계 → 체결 표, 낸 주문은 접어 둠). 토스는 아래 목록 그대로
-  const tbl = TR.src === "kiwoom" ? (() => {
+  const tbl = trK() ? (() => {
     const rows = (s.trades || []).map(t => { const [side, , qty, otype, , px] = t.order.split(" ");
       return { t, side, qty: Number(qty) || 0, fill: otype === "FILL" || t.kind === "fill", px: Number(px) || 0,
                rule: String(t.rule || "").replace(/^체결 · /, "") }; });
@@ -1048,7 +1053,7 @@ function renderTrade() {
     return `<div class="it"><div><div class="nm"><span class="tr-tag ${side === "BUY" ? "buy" : "sell"}">${side === "BUY" ? "매수" : "매도"}</span>${esc(t.name || t.symbol)}</div>
       <div class="sub">${esc(t.time)} · ${esc(t.rule)}</div></div><div class="rt">${esc(qty || "")}<small>${esc(how)} · ${tag}</small></div></div>`; }).join("");
   const cands = (s.candidates || []).map((c, i) => `<div class="it"><div><div class="nm">${i + 1}. ${esc(c.name)}<small>${esc(c.code)}</small>${s.approved && s.approved.code === c.code ? ' <span class="tr-tag buy">선택</span>' : ""}</div>
-      <div class="sub">${esc((c.reasons || []).join(" · "))}</div></div><div class="rt ${trCls(c.rate)}">${c.rate == null ? "" : trPct(c.rate)}<small>점수 ${esc(c.score ?? "-")}</small></div></div>`).join("");
+      <div class="sub">${esc((c.reasons || []).join(" · "))}</div></div><div class="rt ${trCls(c.rate)}">${c.rate == null ? "" : trPct(c.rate)}${c.score == null ? "" : `<small>점수 ${esc(c.score)}</small>`}</div></div>`).join("");
   const md = d => d ? `${d.slice(4, 6)}/${d.slice(6, 8)}` : "";
   const sm = s.summary;
   const sumCard = sm ? `<div class="card tr-sum"><h2>원금·누적 손익 <small>${sm.since ? md(sm.since) + " 시작 · " : ""}${s.engine.live ? "실계좌" : "모의 체결(paper)"}</small></h2>
@@ -1076,16 +1081,16 @@ function renderTrade() {
       ${oneCard ? heroStrip() : `<div class="ft"><span>현금 ${a.krw ? trKrw(a.krw.cash) : ""}${a.krw && a.usd ? " · " : ""}${a.usd ? trUsd(a.usd.cash) : ""}</span><span>${s.engine.last_tick ? "마지막 점검 " + esc(s.engine.last_tick) : ""}</span></div>`}</div>
     ${sumCard}
     ${oneCard ? "" : `<div class="tr-two"${curs.length < 2 ? ' style="grid-template-columns:minmax(0,1fr)"' : ""}>${dayCard("krw", "오늘 한국")}${dayCard("usd", "오늘 미국")}</div>`}
-    ${cands ? `<div class="card tr-list"><h2>오늘 후보 <small>${s.approved ? "선택: " + esc(s.approved.name) : "텔레그램에서 고르기"}</small></h2>${cands}</div>` : ""}
-    ${TR.src === "kiwoom" ? "" : `<div class="card"><h2>자산 추이 <div class="seg" id="tr-cur">${curs.map(c => `<button data-v="${c}" class="${TR.cur === c ? "on" : ""}">${c === "krw" ? "원화" : "달러"}</button>`).join("")}</div></h2>
+    ${cands ? `<div class="card tr-list"><h2>오늘 후보 <small>${TR.src === "claude" ? "클로드가 지켜보는 종목" : s.approved ? "선택: " + esc(s.approved.name) : "텔레그램에서 고르기"}</small></h2>${cands}</div>` : ""}
+    ${trK() ? "" : `<div class="card"><h2>자산 추이 <div class="seg" id="tr-cur">${curs.map(c => `<button data-v="${c}" class="${TR.cur === c ? "on" : ""}">${c === "krw" ? "원화" : "달러"}</button>`).join("")}</div></h2>
       ${TR.hist.length > 1 ? '<div class="chartbox"><canvas id="tr-chart"></canvas></div>' : '<p class="empty">10분마다 한 점씩 쌓여요.</p>'}</div>`}
     <div class="card tr-list"><h2>보유 종목 <small>${realHold.length}종목</small></h2>${hold || '<p class="empty">보유 종목이 없어요.</p>'}</div>
-    <div class="card tr-list"><h2>오늘 체결·신호 <small>${(s.trades || []).length}건</small></h2>${TR.src === "kiwoom" ? (tbl || '<p class="empty">오늘은 아직 없어요.</p>') : (trades || '<p class="empty">오늘은 아직 없어요.</p>')}</div>
+    <div class="card tr-list"><h2>오늘 체결·신호 <small>${(s.trades || []).length}건</small></h2>${trK() ? (tbl || '<p class="empty">오늘은 아직 없어요.</p>') : (trades || '<p class="empty">오늘은 아직 없어요.</p>')}</div>
     ${s.history ? `<div class="card tr-list"><h2>거래 내역 <small>정리 끝난 매매 ${s.history.length}건</small></h2>${hist || '<p class="empty">아직 정리한 매매가 없어요.</p>'}</div>` : ""}
     ${virt ? `<div class="card tr-list"><h2>[가상] 기록 <small>실제 체결 아님 · 원금·손익에 안 들어감</small></h2>${virt}</div>` : ""}
     <div class="card tr-list"><h2>규칙 <small>${s.engine.interval}초마다 점검</small></h2>${rules || '<p class="empty">켜진 규칙이 없어요.</p>'}</div>
     ${al.length > 1 ? `<div class="card tr-list"><h2>최근 경고</h2>${al.map(x => `<div class="it"><div class="sub">${esc(x.time)} · ${esc(x.msg)}</div></div>`).join("")}</div>` : ""}
-    <p class="tr-foot">${TR.src === "kiwoom" ? "키움 봇에서 /pause · /resume · /status 를 쓸 수 있어요" : "일시정지·재개·종료는 텔레그램 봇에서 할 수 있어요"} · <button type="button" id="tr-logout">이 기기 연결 해제</button></p>`;
+    <p class="tr-foot">${TR.src === "claude" ? "클로드가 정한 규칙으로 스스로 사고팔아요(모의) · 알림은 키움 봇으로 와요" : TR.src === "kiwoom" ? "키움 봇에서 /pause · /resume · /status 를 쓸 수 있어요" : "일시정지·재개·종료는 텔레그램 봇에서 할 수 있어요"} · <button type="button" id="tr-logout">이 기기 연결 해제</button></p>`;
 
   const trCur = $("tr-cur");   // 키움 화면은 자산 추이 칸이 없음
   if (trCur) trCur.querySelectorAll("button").forEach(b => b.onclick = () => { TR.cur = b.dataset.v; renderTrade(); });
