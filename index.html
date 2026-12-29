@@ -187,6 +187,10 @@ select { font: inherit; padding: 6px 8px; border-radius: 10px; border: 1px solid
 .tr-tbl th, .tr-tbl td { padding: 6px 6px; font-size: 0.82rem; }
 .tr-tbl td.rs { white-space: normal; color: var(--muted); text-align: left; min-width: 120px; }
 .tr-tbl .b { color: var(--up); } .tr-tbl .s { color: var(--down); }
+.tr-tbl tr.tr-sec td { text-align: left; padding: 10px 8px 6px; font-size: 0.85rem; font-weight: 600; border-bottom: 1px solid var(--line); background: rgba(255,255,255,.03); border-left: 3px solid var(--muted); }
+.tr-tbl tr.tr-sec.s td { border-left-color: var(--down); } .tr-tbl tr.tr-sec.b td { border-left-color: var(--up); }
+.tr-tbl tr.tr-sec small { color: var(--muted); font-weight: 400; margin-left: 6px; }
+.tr-tbl tr.tr-gap td { border: 0; padding: 4px; }
 .tr-more { margin-top: 8px; } .tr-more summary { cursor: pointer; color: var(--muted); font-size: 0.82rem; padding: 6px 0; }
 .tr-hero .hstrip { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 8px 14px; margin-top: 10px; padding-top: 10px; border-top: 1px solid rgba(255,255,255,.15); position: relative; z-index: 1; }
 .tr-hero .hstrip .k { font-size: 0.72rem; opacity: .75; white-space: nowrap; }
@@ -1025,8 +1029,17 @@ function renderTrade() {
     const sum = Object.values(agg).map(a => `<tr><td>${esc(a.name)}</td><td class="b">${a.bq ? a.bq.toLocaleString() + "주" : "-"}</td><td>${avg(a.bv, a.bq)}</td><td class="s">${a.sq ? a.sq.toLocaleString() + "주" : "-"}</td><td>${avg(a.sv, a.sq)}</td></tr>`).join("");
     const line = r => `<tr><td>${esc(String(r.t.time || "").slice(0, 5))}</td><td>${esc(r.t.name || r.t.symbol)}</td><td class="${r.side === "BUY" ? "b" : "s"}">${r.side === "BUY" ? "매수" : "매도"}</td><td>${r.qty.toLocaleString()}</td><td>${r.px ? r.px.toLocaleString("ko-KR") : "-"}</td><td class="rs">${esc(r.rule)}</td></tr>`;
     const head = '<tr><th>시각</th><th>종목</th><th>구분</th><th>수량</th><th>가격</th><th>사유</th></tr>';
+    // 오전(12시 전) · 오후로 나눠 각각 시간 순서대로. 머리줄에 건수와 금액 합계
+    const secs = list => [["오전", r => String(r.t.time || "") < "12"], ["오후", r => String(r.t.time || "") >= "12"]].map(([nm, f], i) => {
+      const rs = list.filter(f).sort((x, y) => String(x.t.time || "").localeCompare(String(y.t.time || "")));
+      if (!rs.length) return "";
+      const nb = rs.filter(r => r.side === "BUY").length, ns = rs.length - nb;
+      const kind = !ns ? "매수" : !nb ? "정리 매도" : "매수·매도", cls = !ns ? "b" : !nb ? "s" : "";
+      const amt = rs.reduce((v, r) => v + r.qty * r.px, 0);
+      return `${i && list.some(r => String(r.t.time || "") < "12") ? '<tr class="tr-gap"><td colspan="6"></td></tr>' : ""}<tr class="tr-sec ${cls}"><td colspan="6">${nm} · ${kind}<small>${rs.length}건 · ${amt.toLocaleString("ko-KR")}원</small></td></tr>${rs.map(line).join("")}`;
+    }).join("");
     return `${sum ? `<div class="scroll"><table class="tr-tbl"><tr><th>종목</th><th>매수</th><th>매수 평균</th><th>매도</th><th>매도 평균</th></tr>${sum}</table></div>` : ""}
-      ${fills.length ? `<div class="scroll"><table class="tr-tbl">${head}${fills.slice().reverse().map(line).join("")}</table></div>` : '<p class="empty">체결은 아직 없어요.</p>'}
+      ${fills.length ? `<div class="scroll"><table class="tr-tbl">${head}${secs(fills)}</table></div>` : '<p class="empty">체결은 아직 없어요.</p>'}
       ${orders.length ? `<details class="tr-more"><summary>낸 주문 ${orders.length}건 보기 (지정가)</summary><div class="scroll"><table class="tr-tbl">${head}${orders.slice().reverse().map(line).join("")}</table></div></details>` : ""}`;
   })() : "";
   const trades = (s.trades || []).slice().reverse().map(t => { const [side, , qty, otype, , px] = t.order.split(" ");
@@ -1046,7 +1059,8 @@ function renderTrade() {
         <div title="정리 끝난 매매의 손익 합계"><div class="k">실현 손익</div><div class="v ${trCls(sm.realized)}">${trSigned(sm.realized, "krw")}</div><div class="s">${sm.trips}번 · ${sm.wins}승 ${sm.losses}패${sm.virtual_trips ? ` · 가상 ${sm.virtual_trips}` : ""}</div></div>
       </div></div>` : "";
   const hist = (s.history || []).map(t => `<div class="it"><div><div class="nm">${t.virtual ? '<span class="tr-tag">가상</span>' : ""}${esc(t.name)}<small>${esc(t.code)}</small></div>
-      <div class="sub">${md(t.buy_date)} 매수 ${t.qty.toLocaleString()}주 ${trKrw(t.avg_buy)} → ${md(t.sell_date)} 매도 ${trKrw(t.avg_sell)}${t.rules ? " · " + esc(t.rules) : ""}${t.restored ? " · 이전 기록에서 복원" : ""}${t.approx ? " · 분봉으로 계산한 근사치" : ""}</div></div>
+      <div class="sub">${md(t.buy_date)} 매수 ${t.qty.toLocaleString()}주 ${trKrw(t.avg_buy)} → ${md(t.sell_date)} 매도 ${trKrw(t.avg_sell)}${t.rules ? " · " + esc(t.rules) : ""}${t.restored ? " · 이전 기록에서 복원" : ""}${t.approx ? " · 분봉으로 계산한 근사치" : ""}</div>${"close" in t ? `
+      <div class="sub" title="매도한 날 KRX 정규장 종가(15:30)와 매도 평균가 비교. 종가보다 비싸게 팔았으면 잘 판 것">당일 종가 ${t.close ? trKrw(t.close) : "-"}${t.vs_close != null ? ` · <span class="${trCls(t.vs_close)}">종가보다 ${Math.abs(t.vs_close).toFixed(1)}% ${t.vs_close > 0.05 ? "비싸게 팜" : t.vs_close < -0.05 ? "싸게 팜" : "같은 값"}</span>` : t.close ? "" : " (조회 전)"}</div>` : ""}</div>
       <div class="rt ${trCls(t.pl)}">${trSigned(t.pl, "krw")}<small>${trPct(t.pl_pct)}</small></div></div>`).join("");
   const vst = { holding: "보유 중(가정)", closed: "정리 끝(가정)", wait_entry: "계산 중", wait_exit_data: "정리 계산 중", no_fill: "체결 안 됨" };
   const virt = (vlist || []).map(v => `<div class="it"><div><div class="nm"><span class="tr-tag">가상</span>${esc(v.name)}<small>${esc(v.code)}</small></div>
