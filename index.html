@@ -321,6 +321,19 @@ select { font: inherit; padding: 6px 8px; border-radius: 10px; border: 1px solid
     <p class="src">출처: Yahoo Finance 실적발표 일정 (시가총액 포함)</p>
   </section>
 
+  <section id="us-buy">
+    <div class="card">
+      <h2>서학개미 매수 순위 <small id="ub-range"></small></h2>
+      <div class="row">
+        <div class="seg" id="ub-unit"><button data-v="weeks">주간</button><button data-v="months">월간</button></div>
+        <div class="seg" id="ub-kind"><button data-v="net">순매수</button><button data-v="buy">총매수</button></div>
+        <select id="ub-sel" aria-label="기간 선택"></select>
+      </div>
+      <div class="scroll"><table id="ub-table"></table></div>
+    </div>
+    <p class="src">출처: 한국예탁결제원 세이브로(외화증권 결제금액) · 결제일 기준이라 매매일보다 하루이틀 늦어요 · 변동은 직전 기간 TOP 20 대비 · 매주 토요일 갱신</p>
+  </section>
+
   <section id="kr-ipo">
     <div class="card"><div class="calhead"><div class="calnav"><button data-m="-1" aria-label="이전 달">‹</button><b id="ipocal-ym"></b><button data-m="1" aria-label="다음 달">›</button></div>
       <div class="legend"><span><i style="background:hsl(210 70% 55% / .35)"></i>청약 기간</span><span><i style="border:1px dashed var(--muted)"></i>상장일</span></div></div>
@@ -377,8 +390,8 @@ select { font: inherit; padding: 6px 8px; border-radius: 10px; border: 1px solid
 
 <script>
 const KINDS = ["briefing", "market_cap", "trading_value", "popular", "week52", "nxt_movers", "ipo",
-  "us_market", "earnings", "kr_market", "dividends", "funds", "earnings_cal", "notes", "notes_prices"];
-const SUBTABS = { kr: [["kr-close", "마감 코멘트"], ["kr-rank", "순위"], ["kr-ipo", "공모주"]], us: [["us-close", "마감 코멘트"], ["us-earn", "실적"]] };
+  "us_market", "earnings", "kr_market", "dividends", "funds", "earnings_cal", "notes", "notes_prices", "us_buy"];
+const SUBTABS = { kr: [["kr-close", "마감 코멘트"], ["kr-rank", "순위"], ["kr-ipo", "공모주"]], us: [["us-close", "마감 코멘트"], ["us-earn", "실적"], ["us-buy", "서학개미"]] };
 // 코인은 이름이 키라서 아래 그룹에 없는 나머지를 코인으로 본다
 const IND_GROUPS = [["🇰🇷 한국", ["kospi", "kosdaq"]], ["🇺🇸 미국", ["dow", "nasdaq", "sp500", "sox"]],
   ["📐 기타 지표", ["us10y", "vix", "fear_greed", "usdkrw", "dxy", "wti", "gold"]], ["🪙 코인", null]];
@@ -418,7 +431,7 @@ async function load() {
   $("today").textContent = `${now.getUTCFullYear()}년 ${now.getUTCMonth() + 1}월 ${now.getUTCDate()}일 ${"일월화수목금토"[now.getUTCDay()]}요일`;
   $("updated").textContent = latest ? `최근 갱신 ${fmtTs(latest)}` : "데이터 없음";
   renderInd(); renderKR(); renderRankSelectors(); renderUS(); renderEarn(); renderIPO();
-  renderIpoCal(); renderDiv(); renderEarnCal(); renderFunds(); renderTrade(); renderNote();
+  renderIpoCal(); renderDiv(); renderEarnCal(); renderFunds(); renderTrade(); renderNote(); renderUsBuy();
   // 지표 탭 맨 위에 한국·미국 마감 코멘트를 그대로 복사해 보여줌
   for (const m of ["kr", "us"]) { $(`ind-${m}-ts`).textContent = $(`${m}-ts`).textContent; $(`ind-${m}-comment`).innerHTML = $(`${m}-comment`).innerHTML; }
 }
@@ -824,6 +837,35 @@ function renderFunds() {
   lineChart("funds-tv", tv.map(s => lbl(s.data.date)), [
     { label: "코스피", data: tv.map(s => s.data.indices["코스피"]?.value ?? null), borderColor: "#6cb6ff", ...small, pointRadius: tv.length < 30 ? 3 : 0 },
     { label: "코스닥", data: tv.map(s => s.data.indices["코스닥"]?.value ?? null), borderColor: "#ffa94d", ...small, pointRadius: tv.length < 30 ? 3 : 0 }]);
+}
+
+// ===== 서학개미 매수 순위 =====
+const UB = { unit: "weeks", kind: "net", key: null };
+function renderUsBuy() {
+  const snap = D.us_buy?.at(-1), d = snap?.data;
+  for (const [id, k] of [["ub-unit", "unit"], ["ub-kind", "kind"]]) $(id).querySelectorAll("button").forEach(b => {
+    b.classList.toggle("on", b.dataset.v === UB[k]);
+    b.onclick = () => { UB[k] = b.dataset.v; if (k === "unit") UB.key = null; renderUsBuy(); };
+  });
+  if (!d) { $("ub-table").innerHTML = '<tr><td class="empty">아직 데이터가 없어요.</td></tr>'; return; }
+  const list = d[UB.unit], i = Math.max(0, list.findIndex(p => p.key === UB.key)), p = list[i], prev = list[i + 1];
+  const day = s => `${+s.slice(5, 7)}/${+s.slice(8)}`;
+  const label = x => UB.unit === "weeks" ? `${day(x.start)}~${day(x.end)}` : `${x.key.slice(0, 4)}년 ${+x.key.slice(5)}월`;
+  $("ub-sel").innerHTML = list.map((x, n) => `<option value="${x.key}" ${n === i ? "selected" : ""}>${label(x)}</option>`).join("");
+  $("ub-sel").onchange = e => { UB.key = e.target.value; renderUsBuy(); };
+  $("ub-range").textContent = `${p.start} ~ ${p.end} 결제분`;
+  const m = v => { const a = Math.abs(v), s = v < 0 ? "-" : ""; return s + (a >= 1e8 ? (a / 1e8).toFixed(2) + "억$" : Math.round(a / 1e4).toLocaleString() + "만$"); };
+  const won = v => d.usdkrw ? `<div class="sym" style="margin:0">약 ${v < 0 ? "-" : ""}${amount(Math.abs(v) * d.usdkrw)}원</div>` : "";
+  const before = prev && Object.fromEntries(prev[UB.kind].map((r, n) => [r.sym || r.isin, n]));
+  const move = (r, n) => {
+    if (!before) return "-";
+    const b = before[r.sym || r.isin];
+    return b == null ? '<span style="color:var(--ok)">NEW</span>' : b > n ? `<span class="up">▲${b - n}</span>` : b < n ? `<span class="down">▼${n - b}</span>` : "-";
+  };
+  const main = UB.kind, other = main === "net" ? "buy" : "net", T = { net: "순매수", buy: "매수" };
+  $("ub-table").innerHTML = `<tr><th>#</th><th>종목</th><th>변동</th><th>${T[main]}</th><th>${T[other]}</th><th>매도</th></tr>` +
+    p[main].map((r, n) => `<tr><td>${n + 1}</td><td style="white-space:normal">${esc(r.name)}<span class="sym">${esc(r.sym)}</span></td><td>${move(r, n)}</td>
+      <td><b class="${main === "net" ? cls(r.net) : ""}">${m(r[main])}</b>${won(r[main])}</td><td class="${other === "net" ? cls(r.net) : ""}">${m(r[other])}</td><td>${m(r.sell)}</td></tr>`).join("");
 }
 
 // ===== 투자노트 =====
